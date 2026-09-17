@@ -1,0 +1,25 @@
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+exclude = [
+    ".git",
+    ".venv",
+    "venv",
+    "migrations",
+    "staticfiles",
+]
+
+[tool.ruff.lint]
+# E9 — синтаксические ошибки, F — логические ошибки (неиспользуемые импорты и т.п.)
+select = ["E9", "F"]
+ignore = ["F403", "F405"]
+
+[tool.coverage.run]
+source = ["shop", "config"]
+omit = [
+    "*/migrations/*",
+    "*/tests/*",
+    "manage.py",
+    "config/wsgi.py",
+    "config/asgi.py",
+]

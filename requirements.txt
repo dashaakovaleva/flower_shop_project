@@ -1,0 +1,22 @@
+Django==6.1.1
+djangorestframework==3.18.1
+numpy==2.5.3
+pandas==3.0.5
+scipy==1.18.1
+statsmodels==0.15.0
+plotly==7.1.0
+python-dateutil==2.9.0.post0
+tzdata==2026.4
+
+# Production: статика, WSGI-сервер, PostgreSQL
+whitenoise==6.9.0
+gunicorn==23.0.0
+psycopg[binary]==3.2.3
+
+# REST API: OpenAPI/Swagger и лимиты запросов
+drf-spectacular==0.28.0
+
+# Разработка и CI
+ruff==0.9.9
+coverage==7.6.10
+pip-audit==2.7.3

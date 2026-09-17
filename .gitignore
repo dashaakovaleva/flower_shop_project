@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Виртуальное окружение
+venv/
+.venv/
+env/
+
+# Django
+db.sqlite3
+db_backup*.sqlite3
+db_before_upgrade.sqlite3
+staticfiles/
+media/
+*.log
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Секреты
+.env
+.env.local
+
+# ОС
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Временные файлы
+*.tmp
+~$*

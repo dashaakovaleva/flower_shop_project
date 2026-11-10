@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% load humanize shop_tags %}
+{% block title %}Акции и списания — FloraIS{% endblock %}
+{% block page_title %}Акции и списания{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1>Акции и списания</h1>
+        <p>Промо-календарь повышает прогноз спроса, а списания и возвраты корректируют остатки и объясняют искажения истории продаж.</p>
+    </div>
+    <a class="btn btn--outline" href="{% url 'forecast' %}">🔮 Прогноз спроса</a>
+</div>
+
+<div class="grid grid-2" style="align-items:start;">
+    <div class="card">
+        <div class="card-title mb-2">Новая акция</div>
+        <p class="small muted">Акция без товара действует на весь ассортимент. Прирост спроса учитывается в рабочем прогнозе.</p>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="form_type" value="promo">
+            {% for field in promo_form %}
+            <div class="form-group">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}<div class="form-error">{{ field.errors }}</div>{% endif %}
+            </div>
+            {% endfor %}
+            <button class="btn btn--primary" type="submit">Добавить акцию</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <div class="card-title mb-2">Новое списание / возврат</div>
+        <p class="small muted">Списание уменьшает остаток, возврат — увеличивает. Причина помогает анализировать потери.</p>
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="form_type" value="writeoff">
+            {% for field in writeoff_form %}
+            <div class="form-group">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}<div class="form-error">{{ field.errors }}</div>{% endif %}
+            </div>
+            {% endfor %}
+            <button class="btn btn--primary" type="submit">Зафиксировать</button>
+        </form>
+    </div>
+</div>
+
+<div class="grid grid-2 mt-3" style="align-items:start;">
+    <div class="card card--flush">
+        <div class="card-header" style="padding:20px 22px 0;">
+            <div>
+                <div class="card-title">Промо-календарь</div>
+                <div class="card-subtitle">Активных сейчас: {{ active_promos }}</div>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table class="table table--compact">
+                <thead><tr><th>Акция</th><th>Товар</th><th>Период</th><th class="num">Прирост</th></tr></thead>
+                <tbody>
+                {% for promo in promos %}
+                <tr>
+                    <td class="strong">{{ promo.name }}</td>
+                    <td class="small">{% if promo.product %}{{ promo.product.image_emoji }} {{ promo.product.name }}{% else %}<span class="muted">Все товары</span>{% endif %}</td>
+                    <td class="small">{{ promo.start_date|date:"d.m.Y" }} – {{ promo.end_date|date:"d.m.Y" }}</td>
+                    <td class="num">+{{ promo.uplift_percent|floatformat:0 }}%</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4"><div class="empty-state">Акций пока нет.</div></td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card card--flush">
+        <div class="card-header" style="padding:20px 22px 0;"><div class="card-title">Последние списания</div></div>
+        <div class="table-wrap">
+            <table class="table table--compact">
+                <thead><tr><th>Дата</th><th>Товар</th><th>Причина</th><th class="num">Кол-во</th></tr></thead>
+                <tbody>
+                {% for item in write_offs %}
+                <tr>
+                    <td>{{ item.date|date:"d.m.Y" }}</td>
+                    <td>{{ item.product.image_emoji }} {{ item.product.name }}</td>
+                    <td class="small">{{ item.get_reason_display }}</td>
+                    <td class="num">{{ item.quantity }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4"><div class="empty-state">Списаний пока нет.</div></td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

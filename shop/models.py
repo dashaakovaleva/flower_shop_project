@@ -392,12 +392,12 @@ class Order(models.Model):
     @property
     def status_css(self) -> str:
         return {
-            self.Status.NEW: "info",
-            self.Status.PROCESSING: "warning",
-            self.Status.READY: "success",
-            self.Status.COMPLETED: "success",
-            self.Status.CANCELLED: "danger",
-        }.get(self.status, "info")
+            self.Status.NEW: "new",
+            self.Status.PROCESSING: "processing",
+            self.Status.READY: "ready",
+            self.Status.COMPLETED: "completed",
+            self.Status.CANCELLED: "cancelled",
+        }.get(self.status, "new")
 
     @property
     def can_cancel(self) -> bool:

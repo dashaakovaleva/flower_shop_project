@@ -10,7 +10,7 @@ HOLIDAYS = [
         "day": 14,
         "coefficient": 2.6,
         "window": 10,
-        "color": "#e11d48",
+        "color": "#c45543",
         "description": "Главный пик продаж роз и классических букетов.",
     },
     {
@@ -21,7 +21,7 @@ HOLIDAYS = [
         "day": 23,
         "coefficient": 2.0,
         "window": 7,
-        "color": "#2563eb",
+        "color": "#5b8db8",
         "description": "Повышенный спрос на мужские композиции и гвоздики.",
     },
     {
@@ -32,7 +32,7 @@ HOLIDAYS = [
         "day": 8,
         "coefficient": 3.2,
         "window": 14,
-        "color": "#db2777",
+        "color": "#a04436",
         "description": "Абсолютный максимум продаж тюльпанов, мимозы и роз.",
     },
     {
@@ -43,7 +43,7 @@ HOLIDAYS = [
         "day": 1,
         "coefficient": 2.0,
         "window": 7,
-        "color": "#d97706",
+        "color": "#286451",
         "description": "Массовый спрос на букеты для учителей.",
     },
     {
@@ -54,7 +54,7 @@ HOLIDAYS = [
         "day": 5,
         "coefficient": 1.5,
         "window": 5,
-        "color": "#7c3aed",
+        "color": "#64726b",
         "description": "Дополнительный, менее выраженный пик спроса.",
     },
 ]

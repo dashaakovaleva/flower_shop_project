@@ -126,11 +126,19 @@
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/analytics.png" alt="Качество прогнозной модели" width="100%"></td>
-    <td width="50%"><img src="docs/screenshots/marketing.png" alt="Акции и списания" width="100%"></td>
+    <td width="50%"><img src="docs/screenshots/orders.png" alt="Управление заказами" width="100%"></td>
   </tr>
   <tr>
     <td align="center"><b>Аналитика:</b> MAE, MAPE, WAPE, покрытие интервала</td>
+    <td align="center"><b>Заказы:</b> статусы, поиск, фильтры и остатки</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/marketing.png" alt="Акции и списания" width="100%"></td>
+    <td width="50%"><img src="docs/screenshots/catalog.png" alt="Каталог цветов" width="100%"></td>
+  </tr>
+  <tr>
     <td align="center"><b>Маркетинг:</b> промо-календарь и списания</td>
+    <td align="center"><b>Каталог:</b> поиск, категории и оформление заказа</td>
   </tr>
 </table>
 

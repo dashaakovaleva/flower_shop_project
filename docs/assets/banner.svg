@@ -1,53 +1,109 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="420" viewBox="0 0 1600 420" role="img" aria-label="FloraIS — информационная система цветочного магазина">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#5c2a44"/>
-      <stop offset="55%" stop-color="#b02a63"/>
-      <stop offset="100%" stop-color="#ff7a9c"/>
+      <stop offset="0%" stop-color="#f8f9f5"/>
+      <stop offset="52%" stop-color="#edf3ee"/>
+      <stop offset="100%" stop-color="#fff0e8"/>
     </linearGradient>
-    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0%" stop-color="#ffe9a8" stop-opacity="0.55"/>
-      <stop offset="100%" stop-color="#ffe9a8" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#ffe9a8"/>
-      <stop offset="100%" stop-color="#f5b942"/>
+    <linearGradient id="petal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f6c7bb"/>
+      <stop offset="100%" stop-color="#c45543"/>
     </linearGradient>
-    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="18"/>
+    <linearGradient id="petalBack" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fbe0d9"/>
+      <stop offset="100%" stop-color="#df8a7a"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#a9c4b4"/>
+      <stop offset="100%" stop-color="#638574"/>
+    </linearGradient>
+    <linearGradient id="leafDeep" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8fb09d"/>
+      <stop offset="100%" stop-color="#286451"/>
+    </linearGradient>
+    <linearGradient id="center" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff0e8"/>
+      <stop offset="100%" stop-color="#f2c6b5"/>
+    </linearGradient>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="24"/>
     </filter>
   </defs>
 
   <rect width="1600" height="420" rx="34" fill="url(#bg)"/>
-  <circle cx="1320" cy="90" r="240" fill="#ffffff" opacity="0.06"/>
-  <circle cx="1490" cy="380" r="210" fill="#ffffff" opacity="0.05"/>
-  <circle cx="1370" cy="215" r="190" fill="url(#glow)"/>
+  <rect x="1" y="1" width="1598" height="418" rx="33" fill="none" stroke="#e1e8e2" stroke-width="2"/>
 
-  <!-- Стилизованный цветок -->
-  <g transform="translate(1310 205)" opacity="0.95">
-    <g fill="url(#gold)" opacity="0.95">
-      <ellipse cx="0" cy="-96" rx="44" ry="86"/>
-      <ellipse cx="0" cy="96" rx="44" ry="86"/>
-      <ellipse cx="-96" cy="0" rx="86" ry="44"/>
-      <ellipse cx="96" cy="0" rx="86" ry="44"/>
-      <ellipse cx="-68" cy="-68" rx="43" ry="80" transform="rotate(45 -68 -68)"/>
-      <ellipse cx="68" cy="68" rx="43" ry="80" transform="rotate(45 68 68)"/>
-      <ellipse cx="68" cy="-68" rx="43" ry="80" transform="rotate(-45 68 -68)"/>
-      <ellipse cx="-68" cy="68" rx="43" ry="80" transform="rotate(-45 -68 68)"/>
+  <circle cx="1350" cy="120" r="240" fill="#fff0e8" opacity="0.55" filter="url(#soft)"/>
+  <circle cx="1480" cy="390" r="210" fill="#edf3ee" opacity="0.9" filter="url(#soft)"/>
+
+  <!-- Ветка эвкалипта -->
+  <g opacity="0.95">
+    <path d="M 1090 392 C 1160 330 1230 300 1320 270" fill="none" stroke="#286451" stroke-width="5" stroke-linecap="round"/>
+    <g fill="url(#leaf)">
+      <ellipse cx="1120" cy="354" rx="30" ry="17" transform="rotate(-38 1120 354)"/>
+      <ellipse cx="1166" cy="334" rx="32" ry="18" transform="rotate(-42 1166 334)"/>
+      <ellipse cx="1216" cy="316" rx="30" ry="17" transform="rotate(-36 1216 316)"/>
+      <ellipse cx="1264" cy="300" rx="28" ry="16" transform="rotate(-30 1264 300)"/>
     </g>
-    <circle cx="0" cy="0" r="52" fill="#7a3355"/>
-    <circle cx="0" cy="0" r="30" fill="#ffe9a8"/>
+    <g fill="url(#leafDeep)">
+      <ellipse cx="1100" cy="386" rx="27" ry="15" transform="rotate(18 1100 386)"/>
+      <ellipse cx="1150" cy="364" rx="30" ry="17" transform="rotate(12 1150 364)"/>
+      <ellipse cx="1198" cy="344" rx="28" ry="16" transform="rotate(16 1198 344)"/>
+      <ellipse cx="1246" cy="326" rx="26" ry="15" transform="rotate(20 1246 326)"/>
+    </g>
   </g>
 
+  <!-- Тёплый коралловый цветок -->
+  <g transform="translate(1320 190) scale(0.9)">
+    <path d="M 0 54 C -14 104 -24 142 -42 184" fill="none" stroke="#286451" stroke-width="9" stroke-linecap="round"/>
+    <path d="M -18 108 C -82 88 -116 106 -132 138 C -94 150 -48 136 -18 108 Z" fill="url(#leaf)"/>
+    <path d="M -30 156 C 14 148 48 166 62 198 C 26 206 -4 186 -30 156 Z" fill="url(#leafDeep)" opacity="0.9"/>
+
+    <g fill="url(#petalBack)" opacity="0.95">
+      <ellipse cx="0" cy="-102" rx="46" ry="90"/>
+      <ellipse cx="0" cy="102" rx="46" ry="90"/>
+      <ellipse cx="-102" cy="0" rx="90" ry="46"/>
+      <ellipse cx="102" cy="0" rx="90" ry="46"/>
+      <ellipse cx="-72" cy="-72" rx="45" ry="84" transform="rotate(45 -72 -72)"/>
+      <ellipse cx="72" cy="72" rx="45" ry="84" transform="rotate(45 72 72)"/>
+      <ellipse cx="72" cy="-72" rx="45" ry="84" transform="rotate(-45 72 -72)"/>
+      <ellipse cx="-72" cy="72" rx="45" ry="84" transform="rotate(-45 -72 72)"/>
+    </g>
+    <g fill="url(#petal)" opacity="0.96">
+      <ellipse cx="0" cy="-78" rx="36" ry="68"/>
+      <ellipse cx="0" cy="78" rx="36" ry="68"/>
+      <ellipse cx="-78" cy="0" rx="68" ry="36"/>
+      <ellipse cx="78" cy="0" rx="68" ry="36"/>
+      <ellipse cx="-55" cy="-55" rx="35" ry="62" transform="rotate(45 -55 -55)"/>
+      <ellipse cx="55" cy="55" rx="35" ry="62" transform="rotate(45 55 55)"/>
+      <ellipse cx="55" cy="-55" rx="35" ry="62" transform="rotate(-45 55 -55)"/>
+      <ellipse cx="-55" cy="55" rx="35" ry="62" transform="rotate(-45 -55 55)"/>
+    </g>
+    <circle cx="0" cy="0" r="48" fill="#a04436"/>
+    <circle cx="0" cy="0" r="34" fill="url(#center)"/>
+    <circle cx="-9" cy="-9" r="9" fill="#fff" opacity="0.65"/>
+  </g>
+
+  <!-- Текст -->
   <g transform="translate(96 92)">
-    <text x="0" y="0" font-family="Segoe UI, Inter, Helvetica Neue, Arial, sans-serif" font-size="20" font-weight="700" letter-spacing="4" fill="#ffe9a8">ИНФОРМАЦИОННАЯ СИСТЕМА</text>
-    <text x="0" y="112" font-family="Segoe UI, Inter, Helvetica Neue, Arial, sans-serif" font-size="104" font-weight="800" fill="#ffffff" letter-spacing="-2">FLORA<tspan fill="#ffe9a8">IS</tspan></text>
-    <text x="4" y="172" font-family="Segoe UI, Inter, Helvetica Neue, Arial, sans-serif" font-size="30" font-weight="600" fill="#ffe4ee">цветочный магазин с прогнозированием спроса</text>
-    <g transform="translate(4 222)">
-      <rect x="0" y="0" width="270" height="48" rx="24" fill="#ffffff" opacity="0.14"/>
-      <text x="24" y="31" font-family="Segoe UI, Inter, Helvetica Neue, Arial, sans-serif" font-size="19" font-weight="600" fill="#ffffff">Django · SARIMAX · REST API</text>
-      <rect x="286" y="0" width="214" height="48" rx="24" fill="#ffffff" opacity="0.14"/>
-      <text x="310" y="31" font-family="Segoe UI, Inter, Helvetica Neue, Arial, sans-serif" font-size="19" font-weight="600" fill="#ffffff">51 автотест · CI</text>
+    <rect x="0" y="-24" width="42" height="4" rx="2" fill="#c45543"/>
+    <text x="58" y="-18" font-family="Segoe UI, Inter, Helvetica Neue, Arial, sans-serif" font-size="19" font-weight="700" letter-spacing="3.6" fill="#286451">ИНФОРМАЦИОННАЯ СИСТЕМА</text>
+
+    <text x="0" y="104" font-family="Segoe UI, Inter, Helvetica Neue, Arial, sans-serif" font-size="104" font-weight="800" fill="#25352f" letter-spacing="-2">FLORA<tspan fill="#c45543">IS</tspan></text>
+    <text x="4" y="164" font-family="Segoe UI, Inter, Helvetica Neue, Arial, sans-serif" font-size="30" font-weight="600" fill="#64726b">цветочный магазин с прогнозированием спроса</text>
+
+    <g transform="translate(4 214)">
+      <rect x="0" y="0" width="238" height="48" rx="24" fill="#ffffff" stroke="#e1e8e2"/>
+      <circle cx="25" cy="24" r="5" fill="#286451"/>
+      <text x="43" y="31" font-family="Segoe UI, Inter, Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="600" fill="#25352f">Django · SARIMAX</text>
+
+      <rect x="254" y="0" width="158" height="48" rx="24" fill="#ffffff" stroke="#e1e8e2"/>
+      <circle cx="279" cy="24" r="5" fill="#c45543"/>
+      <text x="297" y="31" font-family="Segoe UI, Inter, Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="600" fill="#25352f">REST API</text>
+
+      <rect x="428" y="0" width="208" height="48" rx="24" fill="#ffffff" stroke="#e1e8e2"/>
+      <circle cx="453" cy="24" r="5" fill="#5b8db8"/>
+      <text x="471" y="31" font-family="Segoe UI, Inter, Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="600" fill="#25352f">51 тест · CI</text>
     </g>
   </g>
 </svg>

@@ -8,7 +8,7 @@
     <a class="btn btn--primary" href="{% url 'forecast' %}">🔮 Прогноз спроса</a>
 </div>
 
-<div class="grid grid-4 mb-3">
+<div class="grid grid-5 mb-3">
     {% for value, label in status_options %}
     <a class="stat-card" href="{% url 'manager_orders' %}?status={{ value }}" style="text-decoration:none;">
         <div class="stat-label">{{ label }}</div>

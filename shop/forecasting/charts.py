@@ -6,13 +6,13 @@ import pandas as pd
 import plotly.graph_objects as go
 import plotly.io as pio
 
-PINK = "#ec4899"
-BERRY = "#b02a63"
-ROSE = "#ff4d88"
-GOLD = "#f5b942"
-INK = "#5c2a44"
-MUTED = "#8a7180"
-GRID = "#f6e6ee"
+PINK = "#286451"
+BERRY = "#245b48"
+ROSE = "#c45543"
+GOLD = "#c45543"
+INK = "#25352f"
+MUTED = "#64726b"
+GRID = "#e1e8e2"
 
 PLOT_CONFIG = {
     "displayModeBar": False,
@@ -29,7 +29,7 @@ def _base_layout(title: str = "", height: int = 340) -> dict:
             "x": 0.01,
         },
         "height": height,
-        "margin": {"l": 42, "r": 18, "t": 48 if title else 18, "b": 38},
+        "margin": {"l": 42, "r": 18, "t": 54 if title else 18, "b": 38},
         "paper_bgcolor": "rgba(0,0,0,0)",
         "plot_bgcolor": "rgba(0,0,0,0)",
         "font": {"family": "Segoe UI, sans-serif", "color": MUTED, "size": 12},
@@ -40,8 +40,8 @@ def _base_layout(title: str = "", height: int = 340) -> dict:
             "orientation": "h",
             "yanchor": "bottom",
             "y": 1.02,
-            "xanchor": "left",
-            "x": 0,
+            "xanchor": "right",
+            "x": 1,
             "font": {"size": 11},
         },
     }
@@ -69,7 +69,7 @@ def revenue_chart(frame: pd.DataFrame, title: str = "Выручка по дня�
             name="Выручка",
             line={"color": PINK, "width": 2.4},
             fill="tozeroy",
-            fillcolor="rgba(236,72,153,0.12)",
+            fillcolor="rgba(40,100,81,0.10)",
             hovertemplate="%{x|%d.%m.%Y}<br>%{y:,.0f} ₽<extra></extra>",
         )
     )
@@ -92,7 +92,7 @@ def forecast_chart(
                 y=history["quantity"],
                 mode="lines",
                 name="История",
-                line={"color": INK, "width": 1.9},
+                line={"color": PINK, "width": 1.9},
                 hovertemplate="%{x|%d.%m.%Y}<br>факт: %{y:.0f}<extra></extra>",
             )
         )
@@ -115,7 +115,7 @@ def forecast_chart(
                 mode="lines",
                 line={"width": 0},
                 fill="tonexty",
-                fillcolor="rgba(255,77,136,0.14)",
+                fillcolor="rgba(196,85,67,0.12)",
                 name="80% интервал",
                 hoverinfo="skip",
             )
@@ -126,7 +126,7 @@ def forecast_chart(
                 y=forecast["predicted"],
                 mode="lines+markers",
                 name="Прогноз",
-                line={"color": ROSE, "width": 2.6},
+                line={"color": ROSE, "width": 2.6, "dash": "dash"},
                 marker={"size": 7, "color": ROSE},
                 hovertemplate="%{x|%d.%m.%Y}<br>прогноз: %{y:.1f}<extra></extra>",
             )
@@ -167,7 +167,7 @@ def backtest_chart(frame: pd.DataFrame, title: str = "Факт и прогноз
             y=daily["actual"],
             mode="lines",
             name="Факт",
-            line={"color": INK, "width": 1.8},
+            line={"color": PINK, "width": 1.8},
             hovertemplate="%{x|%d.%m.%Y}<br>факт: %{y:.0f}<extra></extra>",
         )
     )
@@ -177,7 +177,7 @@ def backtest_chart(frame: pd.DataFrame, title: str = "Факт и прогноз
             y=daily["predicted"],
             mode="lines",
             name="Прогноз",
-            line={"color": ROSE, "width": 2.0},
+            line={"color": ROSE, "width": 2.0, "dash": "dash"},
             hovertemplate="%{x|%d.%m.%Y}<br>прогноз: %{y:.0f}<extra></extra>",
         )
     )

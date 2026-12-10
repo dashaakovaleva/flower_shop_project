@@ -12,7 +12,13 @@ from shop.models import ModelRun, SalesRecord
 
 from .backends import fit_predict
 from .metrics import regression_metrics, segment_metrics
-from .service import _load_sales, _model_label, _to_builtin, holiday_definitions
+from .service import (
+    MIN_HISTORY_DAYS,
+    _load_sales,
+    _model_label,
+    _to_builtin,
+    holiday_definitions,
+)
 
 
 def seasonal_naive_predict(history, horizon: int) -> np.ndarray:
@@ -54,12 +60,13 @@ def run_walk_forward(
             "Нет данных для walk-forward. Выполните: python manage.py generate_sales"
         )
 
-    history = pd.concat([train, holdout], ignore_index=True).sort_values(
-        ["product_id", "date"]
-    )
+    history = pd.concat([train, holdout], ignore_index=True)
+    history = history.drop_duplicates(subset=["product_id", "date"], keep="last")
+    history = history.sort_values(["product_id", "date"]).reset_index(drop=True)
     holdout_dates = sorted(holdout["date"].dt.normalize().unique().tolist())
     all_folds = _fold_ranges(holdout_dates, horizon)
-    selected_folds = all_folds[:folds]
+    # Для оценки текущего качества берём последние фолды, а не самые ранние.
+    selected_folds = all_folds[-folds:]
     if not selected_folds:
         raise RuntimeError("Недостаточно дат отложенного года для walk-forward.")
 
@@ -103,7 +110,11 @@ def run_walk_forward(
                 test_group = fold_test[fold_test["product_id"] == product_id].sort_values(
                     "date"
                 )
-                if train_group.empty or test_group.empty or len(train_group) < 21:
+                if (
+                    train_group.empty
+                    or test_group.empty
+                    or len(train_group) < MIN_HISTORY_DAYS
+                ):
                     continue
 
                 prediction = fit_predict(
@@ -113,7 +124,7 @@ def run_walk_forward(
                     holidays,
                     model_name=model_name,
                     promo_train=train_group["promo"].astype(float).to_numpy(),
-                    promo_pred=np.zeros(len(test_group), dtype=float),
+                    promo_pred=test_group["promo"].astype(float).to_numpy(),
                 )
                 actual = test_group["quantity"].to_numpy(dtype=float)
                 frame = pd.DataFrame(

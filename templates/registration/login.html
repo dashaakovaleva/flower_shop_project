@@ -41,12 +41,14 @@
                 <button class="btn btn--primary btn--block" type="submit">Войти →</button>
             </form>
 
+            {% if debug %}
             <div class="demo-accounts">
                 <strong>Демо-аккаунты</strong><br>
                 Менеджер: <code>manager</code> / <code>manager123</code><br>
                 Администратор: <code>admin</code> / <code>admin123</code><br>
                 Клиент: <code>client</code> / <code>client123</code>
             </div>
+            {% endif %}
 
             <div class="auth-links">
                 <span>Нет аккаунта? <a href="{% url 'register' %}">Зарегистрироваться</a></span>

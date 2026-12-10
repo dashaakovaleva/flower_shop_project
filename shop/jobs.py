@@ -22,14 +22,15 @@ logger = logging.getLogger(__name__)
 def _run_backtest(params: dict):
     from shop.forecasting.service import run_backtest
 
-    return run_backtest(model_name=params.get("model_name"))
+    return run_backtest(model_name=params.get("model_name") or params.get("model"))
 
 
 def _run_forecast(params: dict):
     from shop.forecasting.service import run_operational_forecast
 
     return run_operational_forecast(
-        horizon=params.get("horizon"), model_name=params.get("model_name")
+        horizon=params.get("horizon"),
+        model_name=params.get("model_name") or params.get("model"),
     )
 
 
@@ -37,7 +38,7 @@ def _run_walk_forward(params: dict):
     from shop.forecasting.validation import run_walk_forward
 
     return run_walk_forward(
-        model_name=params.get("model_name"),
+        model_name=params.get("model_name") or params.get("model"),
         folds=params.get("folds"),
         horizon=params.get("horizon"),
     )
@@ -51,16 +52,20 @@ HANDLERS = {
 
 
 def execute_job(job_id: int) -> TrainingJob:
-    """Выполняет одно задание синхронно и сохраняет результат."""
+    """Выполняет одно задание синхронно и сохраняет результат.
+
+    Задание захватывается атомарно: только один поток/процесс может перевести
+    его из QUEUED в RUNNING, поэтому повторный запуск не создаёт дубль.
+    """
 
     close_old_connections()
+    now = timezone.now()
+    claimed = TrainingJob.objects.filter(
+        pk=job_id, status=TrainingJob.Status.QUEUED
+    ).update(status=TrainingJob.Status.RUNNING, started_at=now)
     job = TrainingJob.objects.get(pk=job_id)
-    if job.is_finished:
+    if not claimed:
         return job
-
-    job.status = TrainingJob.Status.RUNNING
-    job.started_at = timezone.now()
-    job.save(update_fields=["status", "started_at"])
 
     handler = HANDLERS.get(job.kind)
     try:
@@ -105,6 +110,9 @@ def enqueue(
     async_jobs = getattr(settings, "FORECAST_ASYNC_JOBS", True)
     if sync or not async_jobs:
         return execute_job(job.pk)
+    if not getattr(settings, "FORECAST_JOB_THREAD", True):
+        # Production: задание остаётся в очереди и его забирает run_job_worker.
+        return job
     thread = threading.Thread(
         target=_thread_target,
         args=(job.pk,),

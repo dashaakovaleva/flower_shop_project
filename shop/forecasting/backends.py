@@ -61,7 +61,9 @@ class SeasonalRegressionModel:
         X_frame = X_frame.reindex(columns=self._columns, fill_value=0.0)
         X = np.column_stack([np.ones(len(X_frame)), X_frame.to_numpy(dtype=float)])
         pred_log = X @ self.beta
-        mean = np.expm1(pred_log)
+        # log1p-модель даёт медиану; сметеринг-поправка возвращает среднее.
+        shift = 0.5 * self.sigma**2
+        mean = np.expm1(pred_log + shift)
         lower = np.expm1(pred_log + self.q10)
         upper = np.expm1(pred_log + self.q90)
         mean = np.clip(mean, 0, None)
@@ -141,7 +143,7 @@ class SarimaxModel:
             pred_log = np.asarray(forecast.predicted_mean, dtype=float)
             conf = np.asarray(forecast.conf_int(alpha=0.2), dtype=float)
 
-        mean = np.expm1(pred_log)
+        mean = np.expm1(pred_log + 0.5 * self.sigma**2)
         interval_mode = getattr(settings, "FORECAST_INTERVAL_MODE", "empirical")
         model_interval_ok = conf.shape == (len(pred_log), 2) and np.isfinite(conf).all()
         if interval_mode != "empirical" and model_interval_ok:

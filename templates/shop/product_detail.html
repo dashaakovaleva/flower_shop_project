@@ -18,8 +18,10 @@
         <p class="muted">{{ product.description|default:"Авторская работа флориста FloraIS. Состав и упаковка могут незначительно отличаться в зависимости от сезона." }}</p>
         <div class="price-lg mb-2">{{ product.price|money }}</div>
         <div class="kpi-inline mb-3">
+            {% if current_user_is_manager %}
             <div><strong>{{ product.margin_percent|floatformat:0 }}%</strong><span>маржа</span></div>
-            <div><strong>{{ product.min_stock }}</strong><span>мин. остаток</span></div>
+            {% endif %}
+            <div><strong>{{ product.stock_quantity }}</strong><span>в наличии</span></div>
             <div><strong>{{ product.unit }}</strong><span>единица</span></div>
         </div>
         {% if product.stock_quantity > 0 %}

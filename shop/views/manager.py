@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from shop.forms import ProductEditForm, PromoPeriodForm, SupplyForm, WriteOffForm
@@ -24,11 +25,16 @@ def manager_orders(request):
     if status:
         orders = orders.filter(status=status)
     if search:
-        orders = orders.filter(
-            Q(customer__full_name__icontains=search)
-            | Q(customer__company_name__icontains=search)
-            | Q(id__icontains=search)
+        query = Q(customer__full_name__icontains=search) | Q(
+            customer__company_name__icontains=search
         )
+        # Номер заказа отображается как FL-00012, а в БД хранится как pk.
+        number_part = search.strip()
+        if number_part.upper().startswith("FL-"):
+            number_part = number_part[3:]
+        if number_part.isdigit():
+            query |= Q(pk=int(number_part))
+        orders = orders.filter(query)
     context = {
         "orders": orders,
         "status_filter": status,
@@ -55,7 +61,12 @@ def order_status_update(request, pk: int):
         )
     except (StockError, ValueError) as exc:
         messages.error(request, str(exc))
-    return redirect(request.POST.get("next") or "manager_orders")
+    next_url = request.POST.get("next") or ""
+    if not url_has_allowed_host_and_scheme(
+        next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        next_url = "manager_orders"
+    return redirect(next_url)
 
 
 @require_GET

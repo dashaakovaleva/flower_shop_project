@@ -23,7 +23,9 @@ services:
       DJANGO_DEBUG: "0"
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
       DATABASE_URL: postgresql://florais:florais@db:5432/florais
-      FORECAST_ASYNC_JOBS: "0"
+      # Задания не выполняются в потоке web — их забирает отдельный worker.
+      FORECAST_ASYNC_JOBS: "1"
+      FORECAST_JOB_THREAD: "0"
     ports:
       - "8000:8000"
     depends_on:
@@ -40,6 +42,8 @@ services:
       DJANGO_DEBUG: "0"
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
       DATABASE_URL: postgresql://florais:florais@db:5432/florais
+      FORECAST_ASYNC_JOBS: "1"
+      FORECAST_JOB_THREAD: "0"
     depends_on:
       db:
         condition: service_healthy

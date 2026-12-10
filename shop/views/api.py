@@ -181,7 +181,10 @@ class SalesRecordViewSet(viewsets.ReadOnlyModelViewSet):
         date_from = self.request.query_params.get("date_from")
         date_to = self.request.query_params.get("date_to")
         if product:
-            queryset = queryset.filter(product_id=product)
+            if str(product).isdigit():
+                queryset = queryset.filter(product_id=int(product))
+            else:
+                queryset = queryset.none()
         if dataset:
             queryset = queryset.filter(dataset=dataset)
         if date_from:
@@ -218,9 +221,13 @@ class ForecastViewSet(viewsets.ReadOnlyModelViewSet):
         run = self.request.query_params.get("run")
         product = self.request.query_params.get("product")
         if run:
-            queryset = queryset.filter(run_id=run)
+            queryset = queryset.filter(run_id=int(run)) if str(run).isdigit() else queryset.none()
         if product:
-            queryset = queryset.filter(product_id=product)
+            queryset = (
+                queryset.filter(product_id=int(product))
+                if str(product).isdigit()
+                else queryset.none()
+            )
         return queryset.order_by("date", "product")
 
 
@@ -234,7 +241,7 @@ class RecommendationViewSet(viewsets.ReadOnlyModelViewSet):
         run = self.request.query_params.get("run")
         priority = self.request.query_params.get("priority")
         if run:
-            queryset = queryset.filter(run_id=run)
+            queryset = queryset.filter(run_id=int(run)) if str(run).isdigit() else queryset.none()
         if priority:
             queryset = queryset.filter(priority=priority)
         return queryset

@@ -121,6 +121,10 @@ class ApiTests(TestCase):
         self.assertEqual(response.status_code, 200)
         payload = response.json()
         self.assertGreaterEqual(payload["count"], 1)
+        # Публичный каталог не раскрывает закупочную цену и маржу.
+        product_payload = payload["results"][0]
+        self.assertNotIn("cost_price", product_payload)
+        self.assertNotIn("margin_percent", product_payload)
 
         response = self.client.post(
             "/api/products/",

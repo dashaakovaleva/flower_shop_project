@@ -40,6 +40,25 @@ class ProductSerializer(serializers.ModelSerializer):
     stock_status = serializers.CharField(read_only=True)
     margin_percent = serializers.FloatField(read_only=True)
 
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        is_manager = bool(
+            user
+            and user.is_authenticated
+            and (
+                getattr(user, "is_superuser", False)
+                or getattr(user, "role", None) in {"manager", "admin"}
+            )
+        )
+        if not is_manager:
+            # Закупочная цена и маржа — коммерческая тайна, не отдаём их
+            # в публичном каталоге.
+            data.pop("cost_price", None)
+            data.pop("margin_percent", None)
+        return data
+
     class Meta:
         model = Product
         fields = (

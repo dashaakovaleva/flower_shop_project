@@ -2,6 +2,7 @@
 
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.utils import timezone
 
 from .models import (
     Customer,
@@ -112,6 +113,19 @@ class CheckoutForm(forms.Form):
         required=False,
         widget=forms.TextInput(attrs={"class": "form-control"}),
     )
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("customer_type") == Customer.CustomerType.LEGAL:
+            if not cleaned.get("company_name"):
+                self.add_error("company_name", "Укажите название компании.")
+            inn = (cleaned.get("inn") or "").strip()
+            if not inn.isdigit() or len(inn) not in {10, 12}:
+                self.add_error("inn", "ИНН должен содержать 10 или 12 цифр.")
+        delivery_date = cleaned.get("delivery_date")
+        if delivery_date and delivery_date < timezone.localdate():
+            self.add_error("delivery_date", "Дата доставки не может быть в прошлом.")
+        return cleaned
 
 
 class OrderStatusForm(forms.Form):

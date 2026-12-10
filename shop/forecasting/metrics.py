@@ -38,7 +38,14 @@ def regression_metrics(
     abs_error = np.abs(error)
     mae = float(np.mean(abs_error))
     rmse = float(np.sqrt(np.mean(error**2)))
-    mape = float(np.mean(abs_error / np.maximum(actual, 1.0)) * 100)
+    # MAPE определён только там, где фактический спрос > 0: нулевые дни
+    # иначе дают фиктивные «выбросы» и завышают ошибку.
+    positive = actual > 0
+    mape = (
+        float(np.mean(abs_error[positive] / actual[positive]) * 100)
+        if positive.any()
+        else 0.0
+    )
     wape = _safe_div(float(np.sum(abs_error)) * 100, float(np.sum(actual)))
     bias_pct = _safe_div(float(np.mean(error)) * 100, float(np.mean(actual)))
 

@@ -24,6 +24,19 @@ from .constants import (
 )
 
 
+def _nearest_holiday_delta(current: date, month: int, day: int) -> int | None:
+    best: int | None = None
+    for year in (current.year - 1, current.year, current.year + 1):
+        try:
+            holiday_date = date(year, month, day)
+        except ValueError:
+            continue
+        delta = (holiday_date - current).days
+        if best is None or abs(delta) < abs(best):
+            best = delta
+    return best
+
+
 def _holiday_lift(
     current_date: date,
     weights: dict[str, float],
@@ -36,11 +49,11 @@ def _holiday_lift(
     is_peak = False
 
     for holiday in HOLIDAYS:
-        try:
-            holiday_date = date(current_date.year, holiday["month"], holiday["day"])
-        except ValueError:
+        delta = _nearest_holiday_delta(
+            current_date, int(holiday["month"]), int(holiday["day"])
+        )
+        if delta is None:
             continue
-        delta = (holiday_date - current_date).days
         window = holiday["window"]
         weight = float(weights.get(holiday["code"], 0.0))
         if weight <= 0:
@@ -90,11 +103,13 @@ def generate_dataset(
         price = float(blueprint["price"])
         weights = blueprint["weights"]
 
-        for index, timestamp in enumerate(dates):
+        for timestamp in dates:
             current_date = timestamp.date()
             weekday_factor = WEEKDAY_FACTORS[current_date.weekday()]
             month_factor = MONTH_FACTORS[current_date.month]
-            trend = (1 + trend_rate) ** (index / 365.25)
+            # Абсолютный тренд: не сбрасывается на границе train/holdout.
+            trend_days = (current_date - date(2020, 1, 1)).days
+            trend = (1 + trend_rate) ** (trend_days / 365.25)
             holiday_factor, holiday_name, is_peak = _holiday_lift(
                 current_date, weights, holiday_scale=holiday_scale
             )

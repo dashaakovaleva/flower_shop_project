@@ -53,6 +53,16 @@ CSRF_TRUSTED_ORIGINS = [
     if origin.strip()
 ]
 
+# HTTPS-настройки. По умолчанию выключены, потому что Docker-демо работает по
+# HTTP; за обратным прокси с TLS включите их через переменные окружения.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SECURE_SSL_REDIRECT = _env_bool("DJANGO_SECURE_SSL_REDIRECT", "0")
+SESSION_COOKIE_SECURE = _env_bool("DJANGO_SECURE_COOKIES", "0")
+CSRF_COOKIE_SECURE = SESSION_COOKIE_SECURE
+SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_HSTS_SECONDS", "0"))
+SECURE_HSTS_INCLUDE_SUBDOMAINS = SECURE_HSTS_SECONDS > 0
+SECURE_HSTS_PRELOAD = SECURE_HSTS_SECONDS > 0
+
 # Дополнительные приложения подключаются только если установлены,
 # чтобы проект запускался и без production/API-пакетов.
 try:  # pragma: no cover - зависит от окружения
@@ -110,6 +120,7 @@ TEMPLATES = [
         "OPTIONS": {
             "context_processors": [
                 "django.template.context_processors.request",
+                "django.template.context_processors.debug",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "shop.context_processors.global_context",
@@ -238,6 +249,9 @@ FORECAST_WALK_FORWARD_HORIZON = int(os.environ.get("FORECAST_WALK_FORWARD_HORIZO
 # Фоновое обучение: True — задание выполняется в daemon-потоке,
 # False — синхронно (удобно для тестов и отладки).
 FORECAST_ASYNC_JOBS = _env_bool("FORECAST_ASYNC_JOBS", "1")
+# True — задание выполняется в daemon-потоке процесса web; False — остаётся
+# в очереди для отдельного воркера (`manage.py run_job_worker`).
+FORECAST_JOB_THREAD = _env_bool("FORECAST_JOB_THREAD", "1")
 
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 

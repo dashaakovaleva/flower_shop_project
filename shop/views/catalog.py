@@ -3,6 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from shop.forms import CheckoutForm
@@ -48,7 +49,9 @@ def catalog(request):
 
 @require_GET
 def product_detail(request, pk: int):
-    product = get_object_or_404(Product.objects.select_related("category"), pk=pk)
+    product = get_object_or_404(
+        Product.objects.select_related("category"), pk=pk, is_active=True
+    )
     related = (
         Product.objects.filter(category=product.category, is_active=True)
         .exclude(pk=product.pk)[:4]
@@ -64,7 +67,10 @@ def product_detail(request, pk: int):
 @login_required
 def cart_add(request, pk: int):
     product = get_object_or_404(Product, pk=pk, is_active=True)
-    quantity = max(1, int(request.POST.get("quantity", 1) or 1))
+    try:
+        quantity = max(1, int(request.POST.get("quantity", 1) or 1))
+    except (TypeError, ValueError):
+        quantity = 1
     cart = Cart(request)
     try:
         cart.add(product, quantity)
@@ -72,6 +78,11 @@ def cart_add(request, pk: int):
     except StockError as exc:
         messages.error(request, str(exc))
     next_url = request.POST.get("next") or reverse("catalog")
+    # Защита от open redirect: переходим только на собственный хост.
+    if not url_has_allowed_host_and_scheme(
+        next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        next_url = reverse("catalog")
     return redirect(next_url)
 
 
@@ -79,12 +90,12 @@ def cart_add(request, pk: int):
 @login_required
 def cart_update(request, pk: int):
     product = get_object_or_404(Product, pk=pk, is_active=True)
-    quantity = int(request.POST.get("quantity", 1) or 0)
     cart = Cart(request)
     try:
+        quantity = int(request.POST.get("quantity", 1) or 0)
         cart.set_quantity(product, quantity)
-    except (StockError, ValueError) as exc:
-        messages.error(request, str(exc))
+    except (StockError, TypeError, ValueError):
+        messages.error(request, "Некорректное количество товара.")
     return redirect("cart")
 
 

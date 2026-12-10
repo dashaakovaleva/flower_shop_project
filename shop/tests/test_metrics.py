@@ -18,6 +18,12 @@ class RegressionMetricsTests(SimpleTestCase):
         self.assertEqual(metrics["mape"], 0)
         self.assertEqual(metrics["wape"], 0)
 
+    def test_mape_ignores_zero_actual_days(self):
+        # Нулевой факт не должен давать деление на 1 и фиктивную ошибку.
+        metrics = regression_metrics([0, 0, 10], [5, 0, 12])
+        self.assertEqual(metrics["mape"], 20.0)
+        self.assertEqual(regression_metrics([0, 0], [1, 2])["mape"], 0.0)
+
     def test_known_error_values(self):
         # Ошибки: +2, -2, +2 → MAE=2, RMSE=2,
         # MAPE=(2/10+2/20+2/30)/3*100 ≈ 12.22, WAPE=6/60*100=10

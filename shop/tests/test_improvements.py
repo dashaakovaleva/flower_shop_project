@@ -304,6 +304,7 @@ class OperationalForecastPromoTests(TestCase):
 
         def fake_fit_predict(dates, y, forecast_dates, holidays, **kwargs):
             captured["promo_pred"] = kwargs.get("promo_pred")
+            captured["forecast_dates"] = list(forecast_dates)
             length = len(forecast_dates)
             mean = np.full(length, 10.0)
             return Prediction(
@@ -320,6 +321,12 @@ class OperationalForecastPromoTests(TestCase):
             run = run_operational_forecast(horizon=7)
 
         self.assertGreater(np.sum(captured["promo_pred"]), 0)
+        # Признак акции бинарный, как и при обучении (а не доля uplift).
+        self.assertTrue(set(np.unique(captured["promo_pred"])) <= {0.0, 1.0})
+        # Первый день прогноза — следующий после последней даты истории.
+        self.assertEqual(
+            captured["forecast_dates"][0].date(), timezone.localdate()
+        )
         recommendation = run.recommendations.get(product=self.product)
         self.assertIn("Срок поставки", recommendation.reason)
         self.assertIn("акция", recommendation.reason.lower())

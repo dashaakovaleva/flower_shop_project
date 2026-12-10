@@ -35,29 +35,42 @@ from .metrics import (
 )
 from .synthetic import daily_totals
 
+# Минимум наблюдений, при котором регрессия с сезонными признаками устойчива.
+MIN_HISTORY_DAYS = 35
+
 
 def holiday_definitions() -> list[dict]:
-    """Праздники из БД; если справочник пуст — встроенные значения."""
+    """Праздники из БД, дополненные встроенным справочником.
+
+    Пользовательские пики переопределяют стандартные праздники с той же
+    датой, но не удаляют остальные встроенные праздники.
+    """
 
     peaks = list(PeakDate.objects.all())
     if not peaks:
         return HOLIDAYS
 
-    code_by_date = {(h["month"], h["day"]): h["code"] for h in HOLIDAYS}
-    result = []
+    result = [dict(holiday) for holiday in HOLIDAYS]
+    index = {(item["month"], item["day"]): position for position, item in enumerate(result)}
     for peak in peaks:
-        result.append(
-            {
-                "code": code_by_date.get((peak.month, peak.day), f"peak_{peak.month}_{peak.day}"),
-                "name": peak.name,
-                "short_name": peak.name.split("—")[0].strip(),
-                "month": peak.month,
-                "day": peak.day,
-                "coefficient": float(peak.demand_coefficient),
-                "window": peak.window_days,
-                "color": peak.color,
-            }
-        )
+        entry = {
+            "code": result[index[(peak.month, peak.day)]]["code"]
+            if (peak.month, peak.day) in index
+            else f"peak_{peak.month}_{peak.day}",
+            "name": peak.name,
+            "short_name": peak.name.split("—")[0].strip(),
+            "month": peak.month,
+            "day": peak.day,
+            "coefficient": float(peak.demand_coefficient),
+            "window": peak.window_days,
+            "color": peak.color,
+        }
+        key = (peak.month, peak.day)
+        if key in index:
+            result[index[key]] = entry
+        else:
+            index[key] = len(result)
+            result.append(entry)
     return result
 
 
@@ -93,6 +106,9 @@ def _load_sales(
     frame = pd.DataFrame(rows)
     if not frame.empty:
         frame["date"] = pd.to_datetime(frame["date"])
+        # Одна дата на товар: при пересечении train/holdout не должно быть
+        # «сдвоенных» дней, иначе SARIMAX обучается на дубликатах индекса.
+        frame = frame.drop_duplicates(subset=["product_id", "date"], keep="last")
         frame = frame.sort_values(["product_id", "date"]).reset_index(drop=True)
     return frame
 
@@ -150,7 +166,7 @@ def run_backtest(model_name: str | None = None, *, horizon: int = 365) -> ModelR
         train_end=train["date"].max().date(),
         test_start=holdout["date"].min().date(),
         test_end=holdout["date"].max().date(),
-        horizon_days=min(horizon, holdout["date"].nunique()),
+        horizon_days=int(holdout["date"].nunique()),
         params={"requested_model": model_name, "safety_rate": settings.FORECAST_SAFETY_STOCK_RATE},
     )
 
@@ -163,7 +179,7 @@ def run_backtest(model_name: str | None = None, *, horizon: int = 365) -> ModelR
     try:
         for product_id, train_group in train.groupby("product_id"):
             test_group = holdout[holdout["product_id"] == product_id].sort_values("date")
-            if test_group.empty or len(train_group) < 21:
+            if test_group.empty or len(train_group) < MIN_HISTORY_DAYS:
                 continue
 
             train_group = train_group.sort_values("date")
@@ -174,7 +190,9 @@ def run_backtest(model_name: str | None = None, *, horizon: int = 365) -> ModelR
                 holidays,
                 model_name=model_name,
                 promo_train=train_group["promo"].astype(float).to_numpy(),
-                promo_pred=np.zeros(len(test_group), dtype=float),
+                # Фактические флаги акций теста, а не искусственные нули:
+                # иначе модель не видит промо-дни и метрики искажены.
+                promo_pred=test_group["promo"].astype(float).to_numpy(),
             )
             if prediction.fallback:
                 fallback_count += 1
@@ -212,9 +230,6 @@ def run_backtest(model_name: str | None = None, *, horizon: int = 365) -> ModelR
 
         if not frames:
             raise RuntimeError("Не удалось построить прогноз ни для одного товара.")
-
-        # Сохраняем точки прогноза пакетами, чтобы не перегружать SQLite.
-        Forecast.objects.bulk_create(forecast_objects, batch_size=1000)
 
         all_predictions = pd.concat(frames, ignore_index=True)
         metrics = segment_metrics(all_predictions)
@@ -260,6 +275,9 @@ def run_backtest(model_name: str | None = None, *, horizon: int = 365) -> ModelR
         }
 
         with transaction.atomic():
+            # Точки прогноза и метрики пишем вместе: при сбое не остаётся
+            # запуск с частично сохранёнными данными.
+            Forecast.objects.bulk_create(forecast_objects, batch_size=1000)
             for item in metrics:
                 ModelMetric.objects.create(
                     run=run,
@@ -296,11 +314,13 @@ def run_operational_forecast(
     horizon = horizon or getattr(settings, "FORECAST_HORIZON_DAYS", 7)
     model_name = model_name or getattr(settings, "FORECAST_MODEL", "sarimax")
     today = timezone.localdate()
-    history_end = today - timedelta(days=1)
-
-    history = _load_sales(end=history_end)
+    history = _load_sales(end=today - timedelta(days=1))
     if history.empty:
         raise RuntimeError("Нет истории продаж. Выполните: python manage.py generate_sales")
+
+    # Опираемся на фактическую последнюю дату, а не на «желаемую»: если данные
+    # устарели, прогноз не должен сдвигаться и врать в метаданных.
+    history_end = history["date"].max().date()
 
     start_time = time.perf_counter()
     run = ModelRun.objects.create(
@@ -317,25 +337,30 @@ def run_operational_forecast(
     )
 
     holidays = holiday_definitions()
-    forecast_dates = pd.date_range(today + timedelta(days=1), periods=horizon, freq="D")
+    # Первый шаг модели после последнего наблюдения — следующий день.
+    forecast_dates = pd.date_range(
+        history_end + timedelta(days=1), periods=horizon, freq="D"
+    )
     products = list(
         Product.objects.filter(is_active=True).select_related("supplier").order_by("name")
     )
     promo_periods = list(PromoPeriod.objects.filter(is_active=True))
     forecasts: list[Forecast] = []
     recommendations: list[Recommendation] = []
+    failed_products: list[dict] = []
     fallback_count = 0
     used_models: set[str] = set()
     peak_by_date = {}
 
     def _promo_pred(day) -> float:
-        uplift = 0.0
+        # Обучающий признак promo бинарный (0/1), поэтому на прогнозе тоже
+        # передаём флаг, а не долю uplift: иначе эффект акции занижается.
         for period in promo_periods:
             if period.product_id and period.product_id != product.id:
                 continue
             if period.covers(day):
-                uplift = max(uplift, float(period.uplift_percent) / 100)
-        return uplift
+                return 1.0
+        return 0.0
 
     for holiday in holidays:
         for year in {today.year, today.year + 1}:
@@ -356,6 +381,18 @@ def run_operational_forecast(
     for product in products:
         product_history = history[history["product_id"] == product.id].sort_values("date")
         if product_history.empty:
+            failed_products.append(
+                {"product_id": product.id, "product": product.name, "error": "нет истории"}
+            )
+            continue
+        if len(product_history) < MIN_HISTORY_DAYS:
+            failed_products.append(
+                {
+                    "product_id": product.id,
+                    "product": product.name,
+                    "error": f"недостаточно истории: {len(product_history)} дн.",
+                }
+            )
             continue
         try:
             prediction = fit_predict(
@@ -369,7 +406,14 @@ def run_operational_forecast(
                     [_promo_pred(ts.date()) for ts in forecast_dates], dtype=float
                 ),
             )
-        except Exception:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001
+            failed_products.append(
+                {
+                    "product_id": product.id,
+                    "product": product.name,
+                    "error": f"{type(exc).__name__}: {exc}",
+                }
+            )
             continue
         if prediction.fallback:
             fallback_count += 1
@@ -464,8 +508,11 @@ def run_operational_forecast(
             )
         )
 
-    Forecast.objects.bulk_create(forecasts, batch_size=1000)
-    Recommendation.objects.bulk_create(recommendations, batch_size=500)
+    if not forecasts:
+        raise RuntimeError(
+            "Не удалось построить прогноз ни для одного товара. "
+            f"Пропущено товаров: {len(failed_products)}."
+        )
 
     duration = time.perf_counter() - start_time
     critical = sum(1 for r in recommendations if r.priority == Recommendation.Priority.CRITICAL)
@@ -493,11 +540,10 @@ def run_operational_forecast(
     if peak_candidates:
         nearest_peak = min(peak_candidates, key=lambda item: item["days_until"])
 
-    run.status = ModelRun.Status.COMPLETED
-    run.summary = _to_builtin(
+    summary = _to_builtin(
         {
             "duration_seconds": round(duration, 2),
-            "products": len(products),
+            "products": len(products) - len(failed_products),
             "forecast_points": len(forecasts),
             "recommendations": len(recommendations),
             "critical": critical,
@@ -505,6 +551,9 @@ def run_operational_forecast(
             "total_purchase_units": int(sum(r.purchase_quantity for r in recommendations)),
             "used_models": sorted(used_models),
             "fallback_products": fallback_count,
+            "failed_products": failed_products,
+            "failed_products_count": len(failed_products),
+            "history_end": str(history_end),
             "nearest_peak": nearest_peak,
             "horizon": horizon,
             "safety_rate": settings.FORECAST_SAFETY_STOCK_RATE,
@@ -520,7 +569,19 @@ def run_operational_forecast(
             ),
         }
     )
-    run.save(update_fields=["status", "summary"])
+    try:
+        with transaction.atomic():
+            Forecast.objects.bulk_create(forecasts, batch_size=1000)
+            Recommendation.objects.bulk_create(recommendations, batch_size=500)
+            run.status = ModelRun.Status.COMPLETED
+            run.summary = summary
+            run.save(update_fields=["status", "summary"])
+    except Exception as exc:  # noqa: BLE001
+        run.status = ModelRun.Status.FAILED
+        run.error_message = f"{type(exc).__name__}: {exc}"
+        run.summary = {"duration_seconds": round(duration, 2)}
+        run.save(update_fields=["status", "error_message", "summary"])
+        raise
     return run
 
 

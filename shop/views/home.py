@@ -20,12 +20,13 @@ def home(request):
         .order_by("-created_at")
         .first()
     )
+    backtest_metric = latest_backtest.metric_all if latest_backtest else None
     context = {
         "products_count": Product.objects.filter(is_active=True).count(),
         "categories": Category.objects.all(),
         "peaks": PeakDate.objects.all(),
         "latest_backtest": latest_backtest,
-        "mape": latest_backtest.metric("all").mape if latest_backtest else None,
+        "mape": backtest_metric.mape if backtest_metric else None,
     }
     return render(request, "shop/landing.html", context)
 

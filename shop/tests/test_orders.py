@@ -65,6 +65,18 @@ class OrderServiceTests(TestCase):
         self.assertEqual(self.product.stock_quantity, 16)
         self.assertTrue(order.stock_deducted)
 
+    def test_completed_order_cannot_be_cancelled(self):
+        order = create_order(
+            customer=self.customer,
+            items=[(self.product.id, 2)],
+            status=Order.Status.COMPLETED,
+        )
+        with self.assertRaises(StockError):
+            change_order_status(order, Order.Status.CANCELLED)
+        self.product.refresh_from_db()
+        # Выданный товар не возвращается на склад.
+        self.assertEqual(self.product.stock_quantity, 18)
+
     def test_supply_increases_stock_and_creates_record(self):
         supplier = Supplier.objects.create(name="ЦветОпт")
         supply = receive_supply(

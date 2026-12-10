@@ -592,7 +592,7 @@ python manage.py bootstrap_demo --skip-training
    gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3 --timeout 180
    ```
 
-4. Для фонового обучения в production оставьте `FORECAST_ASYNC_JOBS=0` и запустите отдельный воркер:
+4. Для фонового обучения в production задайте `FORECAST_ASYNC_JOBS=1` и `FORECAST_JOB_THREAD=0`, затем запустите отдельный воркер:
 
    ```bash
    python manage.py run_job_worker --sleep 5

@@ -8,6 +8,21 @@ import numpy as np
 import pandas as pd
 
 
+def _nearest_holiday_delta(current: date, month: int, day: int) -> int | None:
+    """Ближайшее вхождение даты праздника с учётом границы года."""
+
+    best: int | None = None
+    for year in (current.year - 1, current.year, current.year + 1):
+        try:
+            holiday_date = date(year, month, day)
+        except ValueError:
+            continue
+        delta = (holiday_date - current).days
+        if best is None or abs(delta) < abs(best):
+            best = delta
+    return best
+
+
 def holiday_feature_frame(
     dates: pd.DatetimeIndex,
     holidays: list[dict],
@@ -51,11 +66,9 @@ def holiday_feature_frame(
 
         for i, timestamp in enumerate(dates):
             current = timestamp.date()
-            try:
-                holiday_date = date(current.year, month, day)
-            except ValueError:
+            delta = _nearest_holiday_delta(current, month, day)
+            if delta is None:
                 continue
-            delta = (holiday_date - current).days
             if 0 <= delta <= window:
                 pre[i] = (1 - delta / (window + 1)) ** 1.35
             elif -2 <= delta < 0:
@@ -84,11 +97,11 @@ def holiday_name_for_date(current_date: date, holidays: list[dict]) -> tuple[boo
     best_name = ""
     is_peak = False
     for holiday in holidays:
-        try:
-            holiday_date = date(current_date.year, holiday["month"], holiday["day"])
-        except ValueError:
+        delta = _nearest_holiday_delta(
+            current_date, int(holiday["month"]), int(holiday["day"])
+        )
+        if delta is None:
             continue
-        delta = (holiday_date - current_date).days
         window = int(holiday.get("window", 10))
         if 0 <= delta <= window or -1 <= delta < 0:
             is_peak = True

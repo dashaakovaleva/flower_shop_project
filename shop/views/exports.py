@@ -139,11 +139,14 @@ def export_recommendations_csv(request):
 def export_analytics_csv(request):
     """Выгрузка метрик бэктеста: сегменты и качество по товарам."""
 
-    run_id = request.GET.get("run")
+    run_id = request.GET.get("run", "").strip()
     queryset = ModelRun.objects.filter(
         kind=ModelRun.Kind.BACKTEST, status=ModelRun.Status.COMPLETED
     ).order_by("-created_at")
-    run = queryset.filter(pk=run_id).first() if run_id else queryset.first()
+    if run_id and not run_id.isdigit():
+        run = None
+    else:
+        run = queryset.filter(pk=int(run_id)).first() if run_id else queryset.first()
     response, writer = _csv_response(
         f"florais_backtest_{run.pk if run else 'none'}.csv"
     )

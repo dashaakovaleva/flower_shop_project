@@ -60,11 +60,14 @@ def _latest_job(kind: str):
 @require_GET
 @role_required("manager", "admin")
 def analytics_view(request):
-    run_id = request.GET.get("run")
+    run_id = request.GET.get("run", "").strip()
     backtest_runs = ModelRun.objects.filter(
         kind=ModelRun.Kind.BACKTEST, status=ModelRun.Status.COMPLETED
     ).order_by("-created_at")
-    run = get_object_or_404(backtest_runs, pk=run_id) if run_id else backtest_runs.first()
+    if run_id and not run_id.isdigit():
+        run = None
+    else:
+        run = get_object_or_404(backtest_runs, pk=int(run_id)) if run_id else backtest_runs.first()
     active_job = _latest_job(TrainingJob.Kind.BACKTEST)
 
     if not run:

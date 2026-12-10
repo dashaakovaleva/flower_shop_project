@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 import pandas as pd
-from django.db.models import Sum
+from django.db.models import Case, IntegerField, Sum, When
 from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.http import require_GET
@@ -69,10 +69,20 @@ def dashboard(request):
     backtest = latest_run(ModelRun.Kind.BACKTEST)
     recommendations = []
     if operational:
+        # Алфавитная сортировка priority даёт critical, high, low, medium —
+        # medium ошибочно оказывается последним. Задаём явный ранг.
+        priority_rank = Case(
+            When(priority="critical", then=0),
+            When(priority="high", then=1),
+            When(priority="medium", then=2),
+            When(priority="low", then=3),
+            default=4,
+            output_field=IntegerField(),
+        )
         recommendations = list(
-            operational.recommendations.select_related("product").order_by(
-                "priority", "-purchase_quantity"
-            )[:8]
+            operational.recommendations.select_related("product")
+            .annotate(priority_rank=priority_rank)
+            .order_by("priority_rank", "-purchase_quantity")[:8]
         )
 
     # Выбираем товары, где остаток ниже минимального.
@@ -109,6 +119,9 @@ def dashboard(request):
         ).select_related("product")[:5]
     )
 
+    backtest_all_metric = backtest.metric_all if backtest else None
+    backtest_peak_metric = backtest.metric_peak if backtest else None
+
     context = {
         "revenue_30": current_revenue,
         "revenue_growth": growth(current_revenue, previous_revenue),
@@ -122,8 +135,8 @@ def dashboard(request):
         "recommendations": recommendations,
         "operational": operational,
         "backtest": backtest,
-        "mape": backtest.metric("all").mape if backtest else None,
-        "peak_mape": backtest.metric("peak").mape if backtest else None,
+        "mape": backtest_all_metric.mape if backtest_all_metric else None,
+        "peak_mape": backtest_peak_metric.mape if backtest_peak_metric else None,
         "upcoming_peaks": upcoming_peaks[:5],
         "recent_orders": Order.objects.select_related("customer", "manager")[:8],
         "revenue_chart": revenue_chart(daily_frame, "Выручка за последние 30 дней"),

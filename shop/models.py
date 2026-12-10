@@ -10,6 +10,7 @@ from django.contrib.auth.models import AbstractUser
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
+from django.utils.text import slugify
 
 
 class User(AbstractUser):
@@ -111,6 +112,19 @@ class Category(models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+    def save(self, *args, **kwargs):
+        # Слаг обязателен для URL фильтра каталога: генерируем его из названия,
+        # если администратор не заполнил поле вручную.
+        if not self.slug:
+            base = slugify(self.name, allow_unicode=True) or "category"
+            slug = base
+            counter = 2
+            while Category.objects.filter(slug=slug).exclude(pk=self.pk).exists():
+                slug = f"{base}-{counter}"
+                counter += 1
+            self.slug = slug
+        super().save(*args, **kwargs)
 
 
 class Product(models.Model):
@@ -240,8 +254,24 @@ class PeakDate(models.Model):
     def __str__(self) -> str:
         return self.name
 
+    def clean(self):
+        # Проверяем, что дата существует (например, 30 февраля или 29.02
+        # в невисокосный год недопустимы).
+        try:
+            date(2024, self.month, self.day)  # 2024 — високосный год
+        except (ValueError, TypeError):
+            from django.core.exceptions import ValidationError
+
+            raise ValidationError({"day": "Некорректная дата: такого дня нет в календаре."})
+
     def date_in_year(self, year: int) -> date:
-        return date(year, self.month, self.day)
+        try:
+            return date(year, self.month, self.day)
+        except ValueError:
+            # 29 февраля в невисокосный год переносим на 28-е.
+            if self.month == 2 and self.day == 29:
+                return date(year, 2, 28)
+            raise
 
     def next_occurrence(self, today: date | None = None) -> date:
         today = today or timezone.localdate()
@@ -457,7 +487,10 @@ class Supply(models.Model):
     )
     quantity = models.PositiveIntegerField("Количество", validators=[MinValueValidator(1)])
     purchase_price = models.DecimalField(
-        "Закупочная цена", max_digits=10, decimal_places=2
+        "Закупочная цена",
+        max_digits=10,
+        decimal_places=2,
+        validators=[MinValueValidator(0)],
     )
     supply_date = models.DateField("Дата поставки", default=timezone.localdate)
     comment = models.TextField("Комментарий", blank=True)

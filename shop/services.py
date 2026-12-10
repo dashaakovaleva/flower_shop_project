@@ -57,6 +57,8 @@ def create_order(
         product = products.get(product_id)
         if product is None:
             raise StockError("Товар не найден.")
+        if not product.is_active:
+            raise StockError(f"«{product.name}» снят с продажи.")
         if product.stock_quantity < quantity:
             raise StockError(
                 f"«{product.name}»: на складе {product.stock_quantity} шт., "
@@ -86,6 +88,10 @@ def change_order_status(order: Order, new_status: str) -> Order:
         raise StockError("Неизвестный статус заказа.")
     if new_status == order.status:
         return order
+    if order.status == Order.Status.COMPLETED and new_status == Order.Status.CANCELLED:
+        # Выполненный заказ уже выдан клиенту: возврат остатков исказил бы
+        # склад. Для возврата товара используется отдельный документ списания.
+        raise StockError("Выполненный заказ нельзя отменить.")
 
     if new_status == Order.Status.CANCELLED and order.stock_deducted:
         for item in order.items.select_related("product"):
@@ -223,14 +229,28 @@ class Cart:
         self.session.modified = True
 
     def __len__(self) -> int:
-        return sum(int(qty) for qty in self.data.values())
+        total = 0
+        for qty in self.data.values():
+            try:
+                total += int(qty)
+            except (TypeError, ValueError):
+                continue
+        return total
 
     def items(self):
-        product_ids = [int(pid) for pid in self.data.keys()]
+        product_ids = []
+        for pid in self.data.keys():
+            try:
+                product_ids.append(int(pid))
+            except (TypeError, ValueError):
+                continue
         products = Product.objects.filter(id__in=product_ids, is_active=True)
         result = []
         for product in products:
-            quantity = int(self.data.get(str(product.id), 0))
+            try:
+                quantity = int(self.data.get(str(product.id), 0))
+            except (TypeError, ValueError):
+                quantity = 0
             if quantity:
                 result.append(
                     {
@@ -245,4 +265,13 @@ class Cart:
         return sum((item["line_total"] for item in self.items()), Decimal("0"))
 
     def as_items(self) -> list[tuple[int, int]]:
-        return [(int(pid), int(qty)) for pid, qty in self.data.items() if int(qty) > 0]
+        # Повреждённые значения сессии не должны ронять checkout.
+        result: list[tuple[int, int]] = []
+        for pid, qty in self.data.items():
+            try:
+                product_id, quantity = int(pid), int(qty)
+            except (TypeError, ValueError):
+                continue
+            if quantity > 0:
+                result.append((product_id, quantity))
+        return result

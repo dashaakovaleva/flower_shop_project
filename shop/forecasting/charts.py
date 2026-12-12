@@ -6,10 +6,13 @@ import pandas as pd
 import plotly.graph_objects as go
 import plotly.io as pio
 
-PINK = "#c26a86"
-BERRY = "#b05a75"
-ROSE = "#d4788f"
-GOLD = "#e6b85c"
+PINK = "#c2577a"          # основной розовый
+BERRY = "#8a3f5a"         # глубокий ягодный
+ROSE = "#c2577a"          # акцентный розовый
+GOLD = "#c9922f"          # тёплый янтарный
+TEAL = "#4f8a8b"          # пыльный бирюзовый — контраст к розовому
+BLUE = "#5b7fa6"          # пыльный синий
+PLUM = "#6d4c5c"          # сливовый для фактических рядов
 INK = "#5a3f49"
 MUTED = "#8a7370"
 GRID = "#f2e2d9"
@@ -92,7 +95,7 @@ def forecast_chart(
                 y=history["quantity"],
                 mode="lines",
                 name="История",
-                line={"color": PINK, "width": 1.9},
+                line={"color": PLUM, "width": 2.0},
                 hovertemplate="%{x|%d.%m.%Y}<br>факт: %{y:.0f}<extra></extra>",
             )
         )
@@ -115,7 +118,7 @@ def forecast_chart(
                 mode="lines",
                 line={"width": 0},
                 fill="tonexty",
-                fillcolor="rgba(212,120,143,0.14)",
+                fillcolor="rgba(194,87,122,0.16)",
                 name="80% интервал",
                 hoverinfo="skip",
             )
@@ -167,7 +170,7 @@ def backtest_chart(frame: pd.DataFrame, title: str = "Факт и прогноз
             y=daily["actual"],
             mode="lines",
             name="Факт",
-            line={"color": PINK, "width": 1.8},
+            line={"color": PLUM, "width": 2.2},
             hovertemplate="%{x|%d.%m.%Y}<br>факт: %{y:.0f}<extra></extra>",
         )
     )
@@ -177,7 +180,7 @@ def backtest_chart(frame: pd.DataFrame, title: str = "Факт и прогноз
             y=daily["predicted"],
             mode="lines",
             name="Прогноз",
-            line={"color": ROSE, "width": 2.0, "dash": "dash"},
+            line={"color": TEAL, "width": 2.2, "dash": "dash"},
             hovertemplate="%{x|%d.%m.%Y}<br>прогноз: %{y:.0f}<extra></extra>",
         )
     )
@@ -194,8 +197,8 @@ def weekly_comparison_chart(stats: dict) -> str:
     real = [stats["weekly_real"].get(str(i), stats["weekly_real"].get(i, 0)) for i in range(7)]
     figure = go.Figure(
         data=[
-            go.Bar(name="Синтетика (2 года)", x=days, y=synthetic, marker_color=PINK),
-            go.Bar(name="Реальный датасет", x=days, y=real, marker_color=GOLD),
+            go.Bar(name="Синтетика (2 года)", x=days, y=synthetic, marker_color=ROSE),
+            go.Bar(name="Реальный датасет", x=days, y=real, marker_color=TEAL),
         ]
     )
     figure.update_layout(**_base_layout("Недельный профиль спроса (нормированный)", height=340))
@@ -223,7 +226,7 @@ def monthly_comparison_chart(stats: dict) -> str:
             y=synthetic,
             mode="lines+markers",
             name="Синтетика",
-            line={"color": PINK, "width": 2.4},
+            line={"color": ROSE, "width": 2.4},
         )
     )
     figure.add_trace(
@@ -232,7 +235,7 @@ def monthly_comparison_chart(stats: dict) -> str:
             y=real,
             mode="lines+markers",
             name="Реальный датасет",
-            line={"color": GOLD, "width": 2.4},
+            line={"color": TEAL, "width": 2.4},
         )
     )
     figure.update_layout(**_base_layout("Месячный профиль спроса (нормированный)", height=340))
@@ -265,7 +268,7 @@ def threshold_cost_chart(analysis: dict) -> str:
             mode="lines",
             name="Recall, %",
             yaxis="y2",
-            line={"color": GOLD, "width": 2.0, "dash": "dot"},
+            line={"color": TEAL, "width": 2.0, "dash": "dot"},
             hovertemplate="Порог ×%{x:.2f}<br>recall: %{y:.1f}%<extra></extra>",
         )
     )
@@ -301,7 +304,7 @@ def metrics_comparison_chart(metrics: list[dict]) -> str:
     peak_values = [peak["mae"], peak["rmse"], peak["mape"]] if peak else [0, 0, 0]
     figure = go.Figure(
         data=[
-            go.Bar(name="Обычные дни", x=labels, y=normal_values, marker_color=PINK),
+            go.Bar(name="Обычные дни", x=labels, y=normal_values, marker_color=TEAL),
             go.Bar(name="Пиковые дни", x=labels, y=peak_values, marker_color=ROSE),
         ]
     )
@@ -336,12 +339,12 @@ def demand_error_histogram(frame: pd.DataFrame) -> str:
         go.Histogram(
             x=errors,
             nbinsx=40,
-            marker_color=PINK,
+            marker_color=ROSE,
             opacity=0.8,
             hovertemplate="Ошибка: %{x:.1f}<br>Частота: %{y}<extra></extra>",
         )
     )
-    figure.add_vline(x=0, line_dash="dash", line_color=ROSE)
+    figure.add_vline(x=0, line_dash="dash", line_color=TEAL)
     figure.update_layout(**_base_layout("Распределение ошибки прогноза (прогноз − факт)", height=320))
     figure.update_xaxes(title_text="Ошибка, шт.")
     figure.update_yaxes(title_text="Количество наблюдений")

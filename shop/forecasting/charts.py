@@ -10,7 +10,7 @@ PINK = "#c2577a"          # основной розовый
 BERRY = "#8a3f5a"         # глубокий ягодный
 ROSE = "#c2577a"          # акцентный розовый
 GOLD = "#c9922f"          # тёплый янтарный
-TEAL = "#4f8a8b"          # пыльный бирюзовый — контраст к розовому
+YELLOW = "#c99a24"        # золотисто-жёлтый — контраст к розовому
 BLUE = "#5b7fa6"          # пыльный синий
 PLUM = "#6d4c5c"          # сливовый для фактических рядов
 INK = "#5a3f49"
@@ -180,7 +180,7 @@ def backtest_chart(frame: pd.DataFrame, title: str = "Факт и прогноз
             y=daily["predicted"],
             mode="lines",
             name="Прогноз",
-            line={"color": TEAL, "width": 2.2, "dash": "dash"},
+            line={"color": YELLOW, "width": 2.2, "dash": "dash"},
             hovertemplate="%{x|%d.%m.%Y}<br>прогноз: %{y:.0f}<extra></extra>",
         )
     )
@@ -198,7 +198,7 @@ def weekly_comparison_chart(stats: dict) -> str:
     figure = go.Figure(
         data=[
             go.Bar(name="Синтетика (2 года)", x=days, y=synthetic, marker_color=ROSE),
-            go.Bar(name="Реальный датасет", x=days, y=real, marker_color=TEAL),
+            go.Bar(name="Реальный датасет", x=days, y=real, marker_color=YELLOW),
         ]
     )
     figure.update_layout(**_base_layout("Недельный профиль спроса (нормированный)", height=340))
@@ -235,7 +235,7 @@ def monthly_comparison_chart(stats: dict) -> str:
             y=real,
             mode="lines+markers",
             name="Реальный датасет",
-            line={"color": TEAL, "width": 2.4},
+            line={"color": YELLOW, "width": 2.4},
         )
     )
     figure.update_layout(**_base_layout("Месячный профиль спроса (нормированный)", height=340))
@@ -268,7 +268,7 @@ def threshold_cost_chart(analysis: dict) -> str:
             mode="lines",
             name="Recall, %",
             yaxis="y2",
-            line={"color": TEAL, "width": 2.0, "dash": "dot"},
+            line={"color": YELLOW, "width": 2.0, "dash": "dot"},
             hovertemplate="Порог ×%{x:.2f}<br>recall: %{y:.1f}%<extra></extra>",
         )
     )
@@ -304,7 +304,7 @@ def metrics_comparison_chart(metrics: list[dict]) -> str:
     peak_values = [peak["mae"], peak["rmse"], peak["mape"]] if peak else [0, 0, 0]
     figure = go.Figure(
         data=[
-            go.Bar(name="Обычные дни", x=labels, y=normal_values, marker_color=TEAL),
+            go.Bar(name="Обычные дни", x=labels, y=normal_values, marker_color=YELLOW),
             go.Bar(name="Пиковые дни", x=labels, y=peak_values, marker_color=ROSE),
         ]
     )
@@ -344,7 +344,7 @@ def demand_error_histogram(frame: pd.DataFrame) -> str:
             hovertemplate="Ошибка: %{x:.1f}<br>Частота: %{y}<extra></extra>",
         )
     )
-    figure.add_vline(x=0, line_dash="dash", line_color=TEAL)
+    figure.add_vline(x=0, line_dash="dash", line_color=YELLOW)
     figure.update_layout(**_base_layout("Распределение ошибки прогноза (прогноз − факт)", height=320))
     figure.update_xaxes(title_text="Ошибка, шт.")
     figure.update_yaxes(title_text="Количество наблюдений")

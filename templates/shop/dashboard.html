@@ -6,8 +6,9 @@
 {% block content %}
 <div class="page-head">
     <div>
+        <div class="kicker">Обзор магазина</div>
         <h1>Добрый день, {{ user.first_name|default:user.username }} 👋</h1>
-        <p>Сводка по магазину за последние 30 дней и сигналы на ближайшую неделю.</p>
+        <p>Ключевые показатели за 30 дней и сигналы на неделю.</p>
     </div>
     <div class="page-actions">
         <a class="btn btn--outline" href="{% url 'forecast' %}">🔮 Прогноз</a>
@@ -119,7 +120,7 @@
         <div class="card-header">
             <div>
                 <div class="card-title">Товары ниже минимального остатка</div>
-                <div class="card-subtitle">Требуют внимания менеджера</div>
+                <div class="card-subtitle">Требуют внимания</div>
             </div>
             <span class="badge {% if low_stock_count %}badge--danger{% else %}badge--success{% endif %}">{{ low_stock_count }}</span>
         </div>
@@ -155,8 +156,7 @@
             <span class="badge {% if writeoff_units %}badge--warning{% else %}badge--success{% endif %}">{{ writeoff_units|number }} шт.</span>
         </div>
         <p class="small muted" style="margin:0;">
-            Стоимость списаний по закупочной цене — <strong>{{ writeoff_value|money }}</strong>.
-            Списания искажают наблюдаемый спрос, поэтому их стоит учитывать при интерпретации истории продаж.
+            Стоимость списаний — <strong>{{ writeoff_value|money }}</strong>. Списания искажают историю продаж, их стоит учитывать.
         </p>
     </div>
     <div class="card">

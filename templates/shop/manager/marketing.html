@@ -5,8 +5,9 @@
 {% block content %}
 <div class="page-head">
     <div>
+        <div class="kicker">Маркетинг</div>
         <h1>Акции и списания</h1>
-        <p>Промо-календарь повышает прогноз спроса, а списания и возвраты корректируют остатки и объясняют искажения истории продаж.</p>
+        <p>Акции повышают прогноз спроса, списания корректируют остатки.</p>
     </div>
     <a class="btn btn--outline" href="{% url 'forecast' %}">🔮 Прогноз спроса</a>
 </div>
@@ -14,7 +15,7 @@
 <div class="grid grid-2" style="align-items:start;">
     <div class="card">
         <div class="card-title mb-2">Новая акция</div>
-        <p class="small muted">Акция без товара действует на весь ассортимент. Прирост спроса учитывается в рабочем прогнозе.</p>
+        <p class="small muted">Без товара акция действует на весь ассортимент. Прирост учитывается в прогнозе.</p>
         <form method="post">
             {% csrf_token %}
             <input type="hidden" name="form_type" value="promo">
@@ -31,7 +32,7 @@
 
     <div class="card">
         <div class="card-title mb-2">Новое списание / возврат</div>
-        <p class="small muted">Списание уменьшает остаток, возврат — увеличивает. Причина помогает анализировать потери.</p>
+        <p class="small muted">Списание уменьшает остаток, возврат — увеличивает.</p>
         <form method="post">
             {% csrf_token %}
             <input type="hidden" name="form_type" value="writeoff">

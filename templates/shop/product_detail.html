@@ -14,8 +14,9 @@
             <span class="badge badge--{% if product.stock_status == 'out' %}danger{% elif product.stock_status == 'low' %}warning{% else %}success{% endif %}">{{ product.stock_status_label }} · {{ product.stock_quantity }} шт.</span>
             <span class="badge badge--neutral">{{ product.sku }}</span>
         </div>
+        <div class="kicker">Карточка товара</div>
         <h1>{{ product.name }}</h1>
-        <p class="muted">{{ product.description|default:"Авторская работа флориста FloraIS. Состав и упаковка могут незначительно отличаться в зависимости от сезона." }}</p>
+        <p class="muted">{{ product.description|default:"Авторская работа флориста FloraIS." }}</p>
         <div class="price-lg mb-2">{{ product.price|money }}</div>
         <div class="kpi-inline mb-3">
             {% if current_user_is_manager %}
@@ -42,7 +43,7 @@
         <div class="alert alert--warning">Товар временно отсутствует. Менеджер уже получил сигнал о необходимости закупки.</div>
         {% endif %}
         <div class="divider"></div>
-        <div class="small muted">Доставка по Москве — от 500 ₽. Можно указать дату и адрес при оформлении заказа.</div>
+        <div class="small muted">Доставка по Москве — от 500 ₽. Дату и адрес укажите при оформлении.</div>
     </div>
 </div>
 

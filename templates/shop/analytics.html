@@ -6,8 +6,9 @@
 {% block content %}
 <div class="page-head">
     <div>
-        <h1>Бэктест: 2 года обучения → 3-й год теста</h1>
-        <p>Модель не видела третий год. На нём проверяются обычные и пиковые дни, а также ошибки I и II рода.</p>
+        <div class="kicker">Аналитика</div>
+        <h1>Качество прогнозной модели</h1>
+        <p>2 года обучения → 3-й год теста. Обычные и пиковые дни, ошибки I и II рода.</p>
     </div>
     <div class="page-actions">
         <a class="btn btn--outline" href="{% url 'analytics_export_csv' %}{% if run %}?run={{ run.pk }}{% endif %}">⬇️ CSV</a>
@@ -164,7 +165,7 @@
     <div class="card-header">
         <div>
             <div class="card-title">Порог тревоги по стоимости ошибок</div>
-            <div class="card-subtitle">Потери = C(FP) × FP + C(FN) × FN. Для цветов пропуск пика дороже ложной тревоги, поэтому оптимум смещён к высокой чувствительности.</div>
+            <div class="card-subtitle">Потери = C(FP) × FP + C(FN) × FN. Пропуск пика дороже ложной тревоги — оптимум смещён к чувствительности.</div>
         </div>
         {% if threshold_optimal %}
         <span class="badge badge--gold">оптимум ×{{ threshold_optimal.multiplier }}</span>
@@ -193,7 +194,7 @@
     <div class="card-header">
         <div>
             <div class="card-title">Walk-forward проверка</div>
-            <div class="card-subtitle">Несколько последовательных фолдов и сравнение с сезонным наивным baseline («как в этот же день недели»).</div>
+            <div class="card-subtitle">Несколько последовательных фолдов и сравнение с сезонным baseline («тот же день недели год назад»).</div>
         </div>
         <form method="post" action="{% url 'walk_forward_run' %}" data-loading-form>
             {% csrf_token %}
@@ -276,10 +277,10 @@
 
 <div class="grid grid-2">
     <div class="explain-box">
-        <strong>Ошибка I рода (ложная тревога).</strong> Модель сигнализирует о высоком спросе или дефиците, а фактически спрос обычный. Магазин закупает лишний товар, который может испортиться.
+        <strong>Ошибка I рода (ложная тревога).</strong> Сигнал о высоком спросе или дефиците, когда его нет. Магазин закупает лишний товар.
     </div>
     <div class="explain-box">
-        <strong>Ошибка II рода (пропуск).</strong> Модель не увидела пик или дефицит, хотя фактически спрос оказался высоким. Это риск нехватки цветов и упущенной выгоды — для магазина обычно опаснее ложной тревоги.
+        <strong>Ошибка II рода (пропуск).</strong> Пик или дефицит не замечен. Риск нехватки цветов и упущенной выгоды — для магазина опаснее ложной тревоги.
     </div>
 </div>
 

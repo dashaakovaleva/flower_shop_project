@@ -21,12 +21,43 @@ from .service import (
 )
 
 
-def seasonal_naive_predict(history, horizon: int) -> np.ndarray:
-    """Повторяет последнюю неделю истории — простой, но сильный baseline."""
+def seasonal_naive_predict(
+    history,
+    horizon: int,
+    dates_train=None,
+    dates_pred=None,
+) -> np.ndarray:
+    """Сезонный baseline «как в этот же день недели год назад».
+
+    Для длинного окна повторение последней недели размножает попавший в неё
+    праздник на все 90 дней и даёт нереалистично завышенную ошибку. Годовая
+    сезонность честнее: прогноз берётся с той же недели прошлого года.
+    Если даты не переданы, сохраняется простое повторение последней недели.
+    """
 
     values = np.asarray(history, dtype=float)
     if values.size == 0 or horizon <= 0:
         return np.zeros(max(horizon, 0), dtype=float)
+
+    if dates_train is not None and dates_pred is not None:
+        series = pd.Series(
+            values, index=pd.DatetimeIndex(dates_train, name="date")
+        ).sort_index()
+        series = series[~series.index.duplicated(keep="last")]
+        fallback = float(np.median(values[-28:]))
+        result: list[float] = []
+        for current in pd.DatetimeIndex(dates_pred)[:horizon]:
+            target = current - pd.Timedelta(days=365)
+            target -= pd.Timedelta(days=target.weekday() - current.weekday())
+            if target in series.index:
+                result.append(float(series.loc[target]))
+            else:
+                prior = series[series.index <= current]
+                result.append(
+                    float(prior.tail(28).median()) if len(prior) else fallback
+                )
+        return np.asarray(result, dtype=float)
+
     pattern = values[-7:] if values.size >= 7 else values
     return np.resize(pattern, horizon).astype(float)
 
@@ -140,7 +171,10 @@ def run_walk_forward(
                 )
                 fold_sarimax.append(frame)
                 naive = seasonal_naive_predict(
-                    train_group["quantity"].to_numpy(dtype=float), len(test_group)
+                    train_group["quantity"].to_numpy(dtype=float),
+                    len(test_group),
+                    dates_train=train_group["date"],
+                    dates_pred=test_group["date"],
                 )
                 fold_naive.append(
                     frame.assign(predicted=naive, lower=naive, upper=naive)

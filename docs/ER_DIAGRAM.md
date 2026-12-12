@@ -1,5 +1,7 @@
 # ER-диаграмма FloraIS
 
+Модель данных: сущности, связи и ограничения. Диаграмма соответствует Django-моделям проекта.
+
 ```mermaid
 erDiagram
     USER ||--o| CUSTOMER : "профиль клиента"
@@ -182,9 +184,11 @@ erDiagram
 
 ## Индексы
 
-- `Order(status, -created_at)`, `Order(created_at)`;
-- `Product(is_active, category)`;
-- `SalesRecord(date)`, `(dataset, date)`, `(product, dataset, date)`;
-- `Forecast(run, date)`;
-- `Supply(supply_date)`;
-- `ModelRun(kind, -created_at)`.
+| Сущность | Индексы |
+|----------|---------|
+| Order | `(status, -created_at)`, `(created_at)` |
+| Product | `(is_active, category)` |
+| SalesRecord | `(date)`, `(dataset, date)`, `(product, dataset, date)` |
+| Forecast | `(run, date)` |
+| Supply | `(supply_date)` |
+| ModelRun | `(kind, -created_at)` |

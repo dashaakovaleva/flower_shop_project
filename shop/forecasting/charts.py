@@ -6,13 +6,13 @@ import pandas as pd
 import plotly.graph_objects as go
 import plotly.io as pio
 
-PINK = "#286451"
-BERRY = "#245b48"
-ROSE = "#c45543"
-GOLD = "#c45543"
-INK = "#25352f"
-MUTED = "#64726b"
-GRID = "#e1e8e2"
+PINK = "#c26a86"
+BERRY = "#b05a75"
+ROSE = "#d4788f"
+GOLD = "#e6b85c"
+INK = "#5a3f49"
+MUTED = "#8a7370"
+GRID = "#f2e2d9"
 
 PLOT_CONFIG = {
     "displayModeBar": False,
@@ -69,7 +69,7 @@ def revenue_chart(frame: pd.DataFrame, title: str = "Выручка по дня�
             name="Выручка",
             line={"color": PINK, "width": 2.4},
             fill="tozeroy",
-            fillcolor="rgba(40,100,81,0.10)",
+            fillcolor="rgba(194,106,134,0.12)",
             hovertemplate="%{x|%d.%m.%Y}<br>%{y:,.0f} ₽<extra></extra>",
         )
     )
@@ -115,7 +115,7 @@ def forecast_chart(
                 mode="lines",
                 line={"width": 0},
                 fill="tonexty",
-                fillcolor="rgba(196,85,67,0.12)",
+                fillcolor="rgba(212,120,143,0.14)",
                 name="80% интервал",
                 hoverinfo="skip",
             )

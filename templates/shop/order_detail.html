@@ -5,6 +5,7 @@
 {% block content %}
 <div class="page-head">
     <div>
+        <div class="kicker">Заказ</div>
         <h1>Заказ {{ order.number }} <span class="badge badge--{{ order.status_css }}">{{ order.status_label }}</span></h1>
         <p>Создан {{ order.created_at|date:"d.m.Y H:i" }} · {{ order.get_source_display }}</p>
     </div>

@@ -5,8 +5,9 @@
 {% block content %}
 <div class="page-head">
     <div>
+        <div class="kicker">Магазин</div>
         <h1>Каталог цветов и композиций</h1>
-        <p>Выберите букет, добавьте в корзину и оформите доставку.</p>
+        <p>Выберите букет и оформите доставку.</p>
     </div>
     <a class="btn btn--outline" href="{% url 'cart' %}">🛒 Корзина{% if cart_count %} · {{ cart_count }}{% endif %}</a>
 </div>

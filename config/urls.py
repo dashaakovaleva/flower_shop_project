@@ -1,13 +1,20 @@
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
+from django.http import JsonResponse
 from django.urls import include, path
 
 admin.site.site_header = "FloraIS — административная панель"
 admin.site.site_title = "FloraIS"
 admin.site.index_title = "Управление информационной системой"
 
+
+def health(request):
+    return JsonResponse({"status": "ok"})
+
+
 urlpatterns = [
+    path("health", health),
     path("admin/", admin.site.urls),
     path("api/", include("shop.api_urls")),
     path("", include("shop.urls")),

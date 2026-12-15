@@ -234,7 +234,7 @@ curl -u client:client123 \
 
 ```json
 {
-  "id": 22,
+  "id": 26,
   "model_name": "SARIMAX(1,0,1)(1,0,1,7) + экзогенные признаки",
   "metrics": [
     {"segment": "all", "mae": 4.106, "rmse": 11.12, "mape": 19.772}
@@ -250,7 +250,7 @@ curl -u client:client123 \
 
 ```json
 {
-  "run_id": 17,
+  "run_id": 26,
   "comparison": {
     "available": true,
     "weekly_correlation": 0.9957,

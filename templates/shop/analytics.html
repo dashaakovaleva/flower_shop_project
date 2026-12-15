@@ -165,7 +165,7 @@
     <div class="card-header">
         <div>
             <div class="card-title">Порог тревоги по стоимости ошибок</div>
-            <div class="card-subtitle">Потери = C(FP) × FP + C(FN) × FN. Пропуск пика дороже ложной тревоги — оптимум смещён к чувствительности.</div>
+            <div class="card-subtitle">Множитель выбирается по out-of-sample окнам внутри обучения и фиксируется до теста. Потери = C(FP) × FP + C(FN) × FN.</div>
         </div>
         {% if threshold_optimal %}
         <span class="badge badge--gold">оптимум ×{{ threshold_optimal.multiplier }}</span>
@@ -176,8 +176,8 @@
     <div class="kpi-inline mt-2">
         <div><strong>×{{ threshold_optimal.multiplier|default:"—" }}</strong><span>множитель к 80-му перцентилю</span></div>
         <div><strong>{{ threshold_optimal.threshold|default:"—" }}</strong><span>порог, шт.</span></div>
-        <div><strong>{{ threshold_optimal.precision|default:"—" }}%</strong><span>precision</span></div>
-        <div><strong>{{ threshold_optimal.recall|default:"—" }}%</strong><span>recall</span></div>
+        <div><strong>{{ threshold_optimal.precision|default:"—" }}%</strong><span>precision (валидация)</span></div>
+        <div><strong>{{ threshold_optimal.recall|default:"—" }}%</strong><span>recall (валидация)</span></div>
         <div><strong>{{ threshold_optimal.cost|default:"—" }}</strong><span>потери, усл. ед.</span></div>
     </div>
     <div class="small muted mt-2">

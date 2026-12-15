@@ -103,7 +103,7 @@
 
       <rect x="428" y="0" width="208" height="48" rx="24" fill="#ffffff" stroke="#f2e2d9"/>
       <circle cx="453" cy="24" r="5" fill="#c9a7c7"/>
-      <text x="471" y="31" font-family="Segoe UI, Inter, Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="600" fill="#5a3f49">54 теста · CI</text>
+      <text x="471" y="31" font-family="Segoe UI, Inter, Helvetica Neue, Arial, sans-serif" font-size="18" font-weight="600" fill="#5a3f49">55 тестов · CI</text>
     </g>
   </g>
 </svg>

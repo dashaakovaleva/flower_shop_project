@@ -85,6 +85,31 @@ class ConfusionTests(SimpleTestCase):
             result["tp"] + result["fp"] + result["fn"] + result["tn"], 1
         )
 
+    def test_stockout_windows_do_not_cross_date_gaps(self):
+        train = pd.DataFrame(
+            {
+                "product_id": [1] * 28,
+                "date": pd.date_range("2025-01-01", periods=28),
+                "quantity": [5] * 28,
+            }
+        )
+        # Два блока по 4 дня с разрывом: недельное окно не должно собираться
+        # из дней разных out-of-sample окон.
+        dates = pd.to_datetime(
+            list(pd.date_range("2025-02-01", periods=4))
+            + list(pd.date_range("2025-04-01", periods=4))
+        )
+        frame = pd.DataFrame(
+            {
+                "product_id": [1] * 8,
+                "date": dates,
+                "actual": [5] * 8,
+                "predicted": [5] * 8,
+            }
+        )
+        result = weekly_stockout_confusion(frame, train)
+        self.assertEqual(result["total"], 0)
+
 
 class ComparisonTests(SimpleTestCase):
     def test_comparison_returns_profiles_and_statistics(self):

@@ -172,6 +172,7 @@ def run_backtest(model_name: str | None = None, *, horizon: int = 365) -> ModelR
 
     holidays = holiday_definitions()
     frames: list[pd.DataFrame] = []
+    validation_frames: list[pd.DataFrame] = []
     fallback_count = 0
     used_models: set[str] = set()
     forecast_objects: list[Forecast] = []
@@ -193,10 +194,20 @@ def run_backtest(model_name: str | None = None, *, horizon: int = 365) -> ModelR
                 # Фактические флаги акций теста, а не искусственные нули:
                 # иначе модель не видит промо-дни и метрики искажены.
                 promo_pred=test_group["promo"].astype(float).to_numpy(),
+                validation_folds=int(
+                    getattr(settings, "FORECAST_THRESHOLD_VALIDATION_FOLDS", 4)
+                ),
             )
             if prediction.fallback:
                 fallback_count += 1
             used_models.add(prediction.model_name)
+
+            # Out-of-sample окна внутри обучения нужны для выбора порогов
+            # по стоимости ошибок. Тестовый год в выборе не участвует.
+            if prediction.validation is not None and not prediction.validation.empty:
+                validation_frame = prediction.validation.copy()
+                validation_frame["product_id"] = int(product_id)
+                validation_frames.append(validation_frame)
 
             frame = pd.DataFrame(
                 {
@@ -233,11 +244,22 @@ def run_backtest(model_name: str | None = None, *, horizon: int = 365) -> ModelR
 
         all_predictions = pd.concat(frames, ignore_index=True)
         metrics = segment_metrics(all_predictions)
+
+        validation_predictions = (
+            pd.concat(validation_frames, ignore_index=True)
+            if validation_frames
+            else pd.DataFrame(columns=["date", "actual", "predicted", "product_id"])
+        )
+        cost_fp = float(getattr(settings, "FORECAST_COST_FP", 1.0))
+        cost_fn = float(getattr(settings, "FORECAST_COST_FN", 3.0))
+
+        # Порог выбирается по out-of-sample окнам внутри обучающего ряда и
+        # затем фиксируется. На тестовом годе только оценивается результат.
         threshold_analysis = cost_threshold_analysis(
-            all_predictions,
+            validation_predictions,
             train,
-            cost_fp=float(getattr(settings, "FORECAST_COST_FP", 1.0)),
-            cost_fn=float(getattr(settings, "FORECAST_COST_FN", 3.0)),
+            cost_fp=cost_fp,
+            cost_fn=cost_fn,
         )
         optimal_multiplier = 1.0
         if threshold_analysis.get("available") and threshold_analysis.get("optimal"):
@@ -245,13 +267,28 @@ def run_backtest(model_name: str | None = None, *, horizon: int = 365) -> ModelR
         demand_confusion = high_demand_confusion(
             all_predictions, train, threshold_multiplier=optimal_multiplier
         )
+
+        validation_stockout = weekly_stockout_confusion(
+            validation_predictions,
+            train,
+            horizon=7,
+            safety_rate=settings.FORECAST_SAFETY_STOCK_RATE,
+            cost_fp=cost_fp,
+            cost_fn=cost_fn,
+        )
+        stockout_multiplier = 1.0
+        if validation_stockout.get("selected_by_cost"):
+            stockout_multiplier = float(
+                validation_stockout.get("threshold_multiplier", 1.0)
+            )
         stockout_confusion = weekly_stockout_confusion(
             all_predictions,
             train,
             horizon=7,
             safety_rate=settings.FORECAST_SAFETY_STOCK_RATE,
-            cost_fp=float(getattr(settings, "FORECAST_COST_FP", 1.0)),
-            cost_fn=float(getattr(settings, "FORECAST_COST_FN", 3.0)),
+            threshold_multiplier=stockout_multiplier,
+            cost_fp=cost_fp,
+            cost_fn=cost_fn,
         )
 
         real_reference = _real_reference_frame()
@@ -267,9 +304,20 @@ def run_backtest(model_name: str | None = None, *, horizon: int = 365) -> ModelR
             "fallback_products": fallback_count,
             "safety_rate": settings.FORECAST_SAFETY_STOCK_RATE,
             "applied_threshold_multiplier": optimal_multiplier,
-            "stockout_threshold_multiplier": stockout_confusion.get(
-                "threshold_multiplier"
-            ),
+            "stockout_threshold_multiplier": stockout_multiplier,
+            "threshold_selection": {
+                "source": "validation_windows",
+                "description": (
+                    "Множители порогов выбраны по out-of-sample окнам внутри "
+                    "обучающего ряда и зафиксированы до оценки на тесте."
+                ),
+                "observations": int(len(validation_predictions)),
+                "days": int(validation_predictions["date"].nunique())
+                if not validation_predictions.empty
+                else 0,
+                "high_demand_multiplier": optimal_multiplier,
+                "stockout_multiplier": stockout_multiplier,
+            },
             "calibration": {
                 "enabled": bool(getattr(settings, "FORECAST_CALIBRATION_ENABLED", True)),
                 "bias_correction": bool(

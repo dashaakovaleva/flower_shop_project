@@ -20,6 +20,7 @@ class Prediction:
     model_name: str
     fallback: bool = False
     details: dict = field(default_factory=dict)
+    validation: pd.DataFrame | None = None
 
 
 class SeasonalRegressionModel:
@@ -191,6 +192,7 @@ class Calibration:
     calibration_mape: float = 0.0
     bias_applied: bool = False
     interval_applied: bool = False
+    validation: pd.DataFrame | None = field(default=None, repr=False)
 
     @property
     def applied(self) -> bool:
@@ -273,6 +275,7 @@ def _calibrate(
     *,
     calibrate_intervals: bool,
     correct_bias: bool,
+    validation_folds: int | None = None,
 ) -> Calibration | None:
     """Оценивает смещение и ширину интервала по нескольким окнам истории.
 
@@ -293,20 +296,32 @@ def _calibrate(
         return None
 
     folds = int(getattr(settings, "FORECAST_CALIBRATION_FOLDS", 2))
+    validation_folds = int(validation_folds or folds)
     window = int(getattr(settings, "FORECAST_CALIBRATION_WINDOW_DAYS", 60))
     step = int(getattr(settings, "FORECAST_CALIBRATION_STEP_DAYS", 120))
     min_train = int(getattr(settings, "FORECAST_CALIBRATION_MIN_TRAIN_DAYS", 120))
-    windows = _calibration_windows(
-        n, folds=folds, window=window, step=step, min_train=min_train
+    all_windows = _calibration_windows(
+        n,
+        folds=max(folds, validation_folds),
+        window=window,
+        step=step,
+        min_train=min_train,
     )
+    windows = all_windows[:folds]
+    extra_windows = all_windows[folds:]
     if not windows:
         return None
 
     dates = pd.DatetimeIndex(dates_train)
     actuals: list[np.ndarray] = []
     predictions: list[np.ndarray] = []
+    date_chunks: list[np.ndarray] = []
     ratios: list[float] = []
-    for start, end in windows:
+    validation_actuals: list[np.ndarray] = []
+    validation_predictions: list[np.ndarray] = []
+    validation_dates: list[np.ndarray] = []
+
+    def _predict_window(start: int, end: int):
         promo_fit = promo_train[:start] if promo_train is not None else None
         promo_valid = promo_train[start:end] if promo_train is not None else None
         try:
@@ -320,19 +335,42 @@ def _calibrate(
                 promo_valid,
             )
         except Exception:  # noqa: BLE001 - калибровка не должна ронять прогноз
-            continue
+            return None
         predicted = np.maximum(np.asarray(fold_prediction.mean, dtype=float), 0.0)
         actual = y[start:end]
         if actual.size != predicted.size or not np.isfinite(predicted).all():
-            continue
+            return None
         if float(predicted.sum()) <= 0:
+            return None
+        return actual, predicted, dates[start:end].to_numpy()
+
+    for start, end in windows:
+        result = _predict_window(start, end)
+        if result is None:
             continue
+        actual, predicted, date_chunk = result
         actuals.append(actual)
         predictions.append(predicted)
+        date_chunks.append(date_chunk)
         ratios.append(float(actual.sum() / predicted.sum()))
+        validation_actuals.append(actual)
+        validation_predictions.append(predicted)
+        validation_dates.append(date_chunk)
 
     if not actuals:
         return None
+
+    # Дополнительные окна нужны только для устойчивого выбора порогов:
+    # они расширяют покрытие сезонов внутри обучения и не меняют
+    # калибровку интервалов и поправку смещения.
+    for start, end in extra_windows:
+        result = _predict_window(start, end)
+        if result is None:
+            continue
+        actual, predicted, date_chunk = result
+        validation_actuals.append(actual)
+        validation_predictions.append(predicted)
+        validation_dates.append(date_chunk)
 
     actual = np.concatenate(actuals)
     predicted = np.concatenate(predictions)
@@ -345,8 +383,17 @@ def _calibrate(
             calibration.bias_factor = float(np.clip(pooled, 1.0, 1.0 + clip))
             calibration.bias_applied = calibration.bias_factor > 1.0 + 1e-9
 
+    corrected = predicted * calibration.bias_factor
+    calibration.validation = pd.DataFrame(
+        {
+            "date": pd.to_datetime(np.concatenate(validation_dates)),
+            "actual": np.concatenate(validation_actuals),
+            "predicted": np.concatenate(validation_predictions)
+            * calibration.bias_factor,
+        }
+    )
+
     if calibrate_intervals:
-        corrected = predicted * calibration.bias_factor
         mask = corrected > 1e-6
         if int(mask.sum()) >= 10:
             relative = (actual[mask] - corrected[mask]) / corrected[mask]
@@ -390,6 +437,7 @@ def fit_predict(
     promo_pred=None,
     calibration: bool | None = None,
     bias_correction: bool | None = None,
+    validation_folds: int | None = None,
 ) -> Prediction:
     """Обучает выбранную модель и калибрует интервалы/смещение.
 
@@ -417,6 +465,7 @@ def fit_predict(
             promo_train,
             calibrate_intervals=calibration,
             correct_bias=bias_correction,
+            validation_folds=validation_folds,
         )
 
     prediction = _predict_once(
@@ -431,6 +480,7 @@ def fit_predict(
     if adjustments is not None:
         _apply_calibration(prediction, adjustments)
         prediction.details["calibration"] = adjustments.as_dict()
+        prediction.validation = adjustments.validation
     else:
         prediction.details["calibration"] = {"applied": False}
     return prediction

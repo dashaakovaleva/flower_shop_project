@@ -309,19 +309,30 @@ def weekly_stockout_confusion(
         if stock is None:
             continue
         group = group.reset_index(drop=True)
-        for start in range(0, len(group) - horizon + 1, horizon):
-            window = group.iloc[start : start + horizon]
-            actual_sum = float(window["actual"].sum())
-            predicted_sum = float(window["predicted"].sum())
-            window_data.append(
-                {
-                    "product_id": product_id,
-                    "stock": stock,
-                    "actual": actual_sum,
-                    "predicted": predicted_sum,
-                    "shortage": actual_sum > stock,
-                }
-            )
+        # Недельные окна не должны пересекать разрывы дат (например, между
+        # отдельными out-of-sample окнами калибровки внутри обучения).
+        blocks: list[pd.DataFrame] = []
+        block_start = 0
+        for index in range(1, len(group)):
+            if (group.loc[index, "date"] - group.loc[index - 1, "date"]).days > 1:
+                blocks.append(group.iloc[block_start:index])
+                block_start = index
+        blocks.append(group.iloc[block_start:])
+        for block in blocks:
+            block = block.reset_index(drop=True)
+            for start in range(0, len(block) - horizon + 1, horizon):
+                window = block.iloc[start : start + horizon]
+                actual_sum = float(window["actual"].sum())
+                predicted_sum = float(window["predicted"].sum())
+                window_data.append(
+                    {
+                        "product_id": product_id,
+                        "stock": stock,
+                        "actual": actual_sum,
+                        "predicted": predicted_sum,
+                        "shortage": actual_sum > stock,
+                    }
+                )
 
     if not window_data:
         return _confusion_rates(0, 0, 0, 0)

@@ -116,3 +116,10 @@ class BackendTests(SimpleTestCase):
         self.assertTrue(calibration["interval_applied"])
         self.assertTrue((prediction.lower <= prediction.mean).all())
         self.assertTrue((prediction.upper >= prediction.mean).all())
+        # Калибровка возвращает out-of-sample окна обучения для выбора порогов.
+        self.assertIsNotNone(prediction.validation)
+        self.assertEqual(
+            set(prediction.validation.columns), {"date", "actual", "predicted"}
+        )
+        self.assertEqual(len(prediction.validation), 120)
+        self.assertTrue(prediction.validation["date"].isin(dates).all())

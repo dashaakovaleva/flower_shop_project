@@ -354,4 +354,3 @@ class StuckRunCleanupTests(TestCase):
         self.assertEqual(stale.status, ModelRun.Status.FAILED)
         self.assertIn("зависш", stale.error_message.lower())
         self.assertEqual(fresh.status, ModelRun.Status.RUNNING)
-

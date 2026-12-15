@@ -233,18 +233,25 @@ def run_backtest(model_name: str | None = None, *, horizon: int = 365) -> ModelR
 
         all_predictions = pd.concat(frames, ignore_index=True)
         metrics = segment_metrics(all_predictions)
-        demand_confusion = high_demand_confusion(all_predictions, train)
         threshold_analysis = cost_threshold_analysis(
             all_predictions,
             train,
             cost_fp=float(getattr(settings, "FORECAST_COST_FP", 1.0)),
             cost_fn=float(getattr(settings, "FORECAST_COST_FN", 3.0)),
         )
+        optimal_multiplier = 1.0
+        if threshold_analysis.get("available") and threshold_analysis.get("optimal"):
+            optimal_multiplier = float(threshold_analysis["optimal"]["multiplier"])
+        demand_confusion = high_demand_confusion(
+            all_predictions, train, threshold_multiplier=optimal_multiplier
+        )
         stockout_confusion = weekly_stockout_confusion(
             all_predictions,
             train,
             horizon=7,
             safety_rate=settings.FORECAST_SAFETY_STOCK_RATE,
+            cost_fp=float(getattr(settings, "FORECAST_COST_FP", 1.0)),
+            cost_fn=float(getattr(settings, "FORECAST_COST_FN", 3.0)),
         )
 
         real_reference = _real_reference_frame()
@@ -259,6 +266,24 @@ def run_backtest(model_name: str | None = None, *, horizon: int = 365) -> ModelR
             "used_models": sorted(used_models),
             "fallback_products": fallback_count,
             "safety_rate": settings.FORECAST_SAFETY_STOCK_RATE,
+            "applied_threshold_multiplier": optimal_multiplier,
+            "stockout_threshold_multiplier": stockout_confusion.get(
+                "threshold_multiplier"
+            ),
+            "calibration": {
+                "enabled": bool(getattr(settings, "FORECAST_CALIBRATION_ENABLED", True)),
+                "bias_correction": bool(
+                    getattr(settings, "FORECAST_BIAS_CORRECTION", True)
+                ),
+                "folds": getattr(settings, "FORECAST_CALIBRATION_FOLDS", 2),
+                "window_days": getattr(
+                    settings, "FORECAST_CALIBRATION_WINDOW_DAYS", 60
+                ),
+                "interval_quantile": getattr(
+                    settings, "FORECAST_INTERVAL_QUANTILE", 0.90
+                ),
+                "bias_clip": getattr(settings, "FORECAST_BIAS_CLIP", 0.15),
+            },
             "demand_confusion": demand_confusion,
             "threshold_analysis": threshold_analysis,
             "stockout_confusion": {
@@ -587,3 +612,33 @@ def run_operational_forecast(
 
 def latest_run(kind: str):
     return ModelRun.objects.filter(kind=kind, status=ModelRun.Status.COMPLETED).first()
+
+
+def cleanup_stuck_runs(max_age_minutes: int | None = None) -> list[int]:
+    """Закрывает запуски, зависшие в статусе ``running`` дольше N минут.
+
+    Такие записи остаются после перезапуска процесса или падения воркера и
+    искажают аналитику (их видно как «выполняется», хотя расчёт давно прерван).
+    Возвращает список идентификаторов закрытых запусков.
+    """
+
+    minutes = (
+        int(max_age_minutes)
+        if max_age_minutes is not None
+        else int(getattr(settings, "FORECAST_STUCK_RUN_MINUTES", 180))
+    )
+    minutes = max(minutes, 1)
+    cutoff = timezone.now() - timedelta(minutes=minutes)
+    stale = ModelRun.objects.filter(
+        status=ModelRun.Status.RUNNING, created_at__lt=cutoff
+    )
+    ids = list(stale.values_list("pk", flat=True))
+    if ids:
+        stale.update(
+            status=ModelRun.Status.FAILED,
+            error_message=(
+                "Запуск автоматически закрыт как зависший: "
+                f"не завершился за {minutes} мин."
+            ),
+        )
+    return ids

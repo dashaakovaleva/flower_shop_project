@@ -12,7 +12,7 @@ from django.utils import timezone
 
 from shop.forecasting.backends import Prediction
 from shop.forecasting.metrics import cost_threshold_analysis
-from shop.forecasting.service import run_operational_forecast
+from shop.forecasting.service import cleanup_stuck_runs, run_operational_forecast
 from shop.forecasting.validation import _fold_ranges, seasonal_naive_predict
 from shop.jobs import execute_job
 from shop.models import (
@@ -331,3 +331,27 @@ class OperationalForecastPromoTests(TestCase):
         self.assertIn("Срок поставки", recommendation.reason)
         self.assertIn("акция", recommendation.reason.lower())
         self.assertGreater(recommendation.required_stock, recommendation.forecast_demand)
+
+
+class StuckRunCleanupTests(TestCase):
+    def test_old_running_run_is_closed(self):
+        stale = ModelRun.objects.create(
+            kind=ModelRun.Kind.BACKTEST, model_name="stale"
+        )
+        fresh = ModelRun.objects.create(
+            kind=ModelRun.Kind.BACKTEST, model_name="fresh"
+        )
+        ModelRun.objects.filter(pk=stale.pk).update(
+            created_at=timezone.now() - timedelta(hours=5),
+            status=ModelRun.Status.RUNNING,
+        )
+
+        closed = cleanup_stuck_runs(max_age_minutes=60)
+
+        self.assertIn(stale.pk, closed)
+        stale.refresh_from_db()
+        fresh.refresh_from_db()
+        self.assertEqual(stale.status, ModelRun.Status.FAILED)
+        self.assertIn("зависш", stale.error_message.lower())
+        self.assertEqual(fresh.status, ModelRun.Status.RUNNING)
+

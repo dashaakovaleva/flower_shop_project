@@ -234,10 +234,10 @@ curl -u client:client123 \
 
 ```json
 {
-  "id": 17,
+  "id": 22,
   "model_name": "SARIMAX(1,0,1)(1,0,1,7) + экзогенные признаки",
   "metrics": [
-    {"segment": "all", "mae": 4.115, "rmse": 11.12, "mape": 19.813}
+    {"segment": "all", "mae": 4.106, "rmse": 11.12, "mape": 19.772}
   ]
 }
 ```

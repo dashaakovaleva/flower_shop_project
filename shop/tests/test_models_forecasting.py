@@ -99,14 +99,20 @@ class BackendTests(SimpleTestCase):
         self.assertTrue((prediction.upper >= prediction.mean).all())
 
     def test_fit_predict_uses_regression_backend(self):
-        dates = pd.date_range("2025-01-01", periods=60)
-        y = np.linspace(10, 15, 60)
+        dates = pd.date_range("2024-01-01", periods=300)
+        seasonal = 5 * np.sin(np.arange(300) * 2 * np.pi / 7)
+        y = np.linspace(10, 18, 300) + seasonal
         prediction = fit_predict(
             dates,
             y,
-            pd.date_range("2025-03-02", periods=7),
+            pd.date_range("2024-11-01", periods=7),
             self.HOLIDAYS,
             model_name="regression",
         )
         self.assertEqual(len(prediction.mean), 7)
         self.assertFalse(prediction.fallback)
+        calibration = prediction.details["calibration"]
+        self.assertGreaterEqual(calibration["folds"], 2)
+        self.assertTrue(calibration["interval_applied"])
+        self.assertTrue((prediction.lower <= prediction.mean).all())
+        self.assertTrue((prediction.upper >= prediction.mean).all())

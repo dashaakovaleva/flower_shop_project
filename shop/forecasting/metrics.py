@@ -139,12 +139,23 @@ def _demand_thresholds(frame: pd.DataFrame, train_values) -> tuple[np.ndarray, s
     return np.full(len(frame), scalar), "80-й перцентиль обучения (общий)"
 
 
-def high_demand_confusion(frame: pd.DataFrame, train_values) -> dict:
+def high_demand_confusion(
+    frame: pd.DataFrame,
+    train_values,
+    *,
+    threshold_multiplier: float = 1.0,
+) -> dict:
     """Классификация «высокий спрос / обычный день» по 80-му перцентилю.
 
     Если передан обучающий DataFrame с колонками ``product_id`` и ``quantity``,
     порог считается отдельно для каждого товара. Это корректнее глобального
     порога: у разных букетов разный масштаб спроса.
+
+    ``threshold_multiplier`` — рабочий порог решения относительно базового
+    80-го перцентиля. Значение меньше 1 делает сигнал чувствительнее
+    (больше recall, меньше precision), больше 1 — осторожнее. Фактический
+    высокий спрос всегда определяется базовым порогом, поэтому меняется
+    только правило тревоги, а не разметка.
     """
 
     if frame.empty:
@@ -153,20 +164,25 @@ def high_demand_confusion(frame: pd.DataFrame, train_values) -> dict:
     actual = frame["actual"].to_numpy(dtype=float)
     predicted = frame["predicted"].to_numpy(dtype=float)
 
-    threshold, threshold_label = _demand_thresholds(frame, train_values)
+    base_threshold, threshold_label = _demand_thresholds(frame, train_values)
+    multiplier = max(float(threshold_multiplier), 1e-9)
+    decision_threshold = base_threshold * multiplier
 
-    actual_high = actual > threshold
-    predicted_high = predicted > threshold
+    actual_high = actual > base_threshold
+    predicted_high = predicted > decision_threshold
 
     tp = int(np.sum(actual_high & predicted_high))
     fp = int(np.sum(~actual_high & predicted_high))
     fn = int(np.sum(actual_high & ~predicted_high))
     tn = int(np.sum(~actual_high & ~predicted_high))
     result = _confusion_rates(tp, fp, fn, tn)
-    result["threshold"] = round(float(np.mean(threshold)), 3)
+    result["threshold"] = round(float(np.mean(decision_threshold)), 3)
+    result["base_threshold"] = round(float(np.mean(base_threshold)), 3)
+    result["threshold_multiplier"] = round(multiplier, 3)
     result["threshold_label"] = threshold_label
     result["definition"] = (
-        "Высокий спрос = факт или прогноз выше 80-го перцентиля обучающей выборки"
+        "Высокий спрос = факт выше 80-го перцентиля обучения; "
+        f"тревога = прогноз выше порога ×{multiplier:.2f}"
     )
     return result
 
@@ -183,7 +199,10 @@ def cost_threshold_analysis(
 
     Порог выражается множителем к 80-му перцентилю обучения. Например,
     multiplier=0.9 означает более чувствительную модель, multiplier=1.2 —
-    более осторожную. Стоимость ошибок задаётся в условных единицах.
+    более осторожную. Фактический высокий спрос определяется базовым
+    80-м перцентилем, а множитель двигает только порог тревоги, поэтому
+    выбор точки — это именно выбор рабочего режима, а не переопределение
+    разметки. Стоимость ошибок задаётся в условных единицах.
     """
 
     if frame.empty:
@@ -193,13 +212,12 @@ def cost_threshold_analysis(
     predicted = frame["predicted"].to_numpy(dtype=float)
     threshold, threshold_label = _demand_thresholds(frame, train_values)
     threshold = np.maximum(threshold, 1e-9)
-    actual_ratio = actual / threshold
     predicted_ratio = predicted / threshold
+    actual_high = actual > threshold
 
     points: list[dict] = []
     multiplier = 0.60
     while multiplier <= 1.61:
-        actual_high = actual_ratio > multiplier
         predicted_high = predicted_ratio > multiplier
         tp = int(np.sum(actual_high & predicted_high))
         fp = int(np.sum(~actual_high & predicted_high))
@@ -249,6 +267,9 @@ def weekly_stockout_confusion(
     horizon: int = 7,
     safety_rate: float = 0.15,
     stock_quantile: float = 0.90,
+    threshold_multiplier: float | None = None,
+    cost_fp: float = 1.0,
+    cost_fn: float = 3.0,
 ) -> dict:
     """Ошибки I/II рода для сигналов «товара не хватит на 7 дней».
 
@@ -256,6 +277,11 @@ def weekly_stockout_confusion(
     в обучающем периоде (высокий, но не идеальный уровень сервиса).
     Тревога модели — прогноз с запасом выше остатка.
     Фактический дефицит — фактический спрос выше остатка.
+
+    Если ``threshold_multiplier`` не задан, порог тревоги подбирается по
+    минимуму ожидаемых потерь ``C(FP)·FP + C(FN)·FN``. Значение меньше 1
+    подаёт сигнал раньше (выше recall), больше 1 — позже. Фактический
+    дефицит всегда считается относительно базового остатка.
     """
 
     if frame.empty or train_frame.empty:
@@ -276,8 +302,7 @@ def weekly_stockout_confusion(
     test["date"] = pd.to_datetime(test["date"])
     test = test.sort_values(["product_id", "date"])
 
-    tp = fp = fn = tn = 0
-    windows: list[dict] = []
+    window_data: list[dict] = []
     for product_id, group in test.groupby("product_id"):
         product_id = int(product_id)
         stock = stock_by_product.get(product_id)
@@ -288,35 +313,75 @@ def weekly_stockout_confusion(
             window = group.iloc[start : start + horizon]
             actual_sum = float(window["actual"].sum())
             predicted_sum = float(window["predicted"].sum())
-            actual_shortage = actual_sum > stock
-            alarm = predicted_sum * (1 + safety_rate) > stock
-            if alarm and actual_shortage:
-                tp += 1
-            elif alarm and not actual_shortage:
-                fp += 1
-            elif not alarm and actual_shortage:
-                fn += 1
-            else:
-                tn += 1
-            windows.append(
+            window_data.append(
                 {
                     "product_id": product_id,
-                    "stock": round(stock, 2),
-                    "actual": round(actual_sum, 2),
-                    "predicted": round(predicted_sum, 2),
-                    "alarm": alarm,
-                    "shortage": actual_shortage,
+                    "stock": stock,
+                    "actual": actual_sum,
+                    "predicted": predicted_sum,
+                    "shortage": actual_sum > stock,
                 }
             )
 
+    if not window_data:
+        return _confusion_rates(0, 0, 0, 0)
+
+    def _counts(multiplier: float) -> tuple[int, int, int, int]:
+        tp = fp = fn = tn = 0
+        for item in window_data:
+            alarm = (
+                item["predicted"] * (1 + safety_rate) > item["stock"] * multiplier
+            )
+            if alarm and item["shortage"]:
+                tp += 1
+            elif alarm and not item["shortage"]:
+                fp += 1
+            elif not alarm and item["shortage"]:
+                fn += 1
+            else:
+                tn += 1
+        return tp, fp, fn, tn
+
+    selected_by_cost = threshold_multiplier is None
+    if selected_by_cost:
+        multiplier = 1.0
+        best_key: tuple[float, float, float] | None = None
+        candidate = 0.60
+        while candidate <= 1.61:
+            tp, fp, fn, _ = _counts(candidate)
+            cost = float(cost_fp * fp + cost_fn * fn)
+            recall = _safe_div(tp, tp + fn)
+            key = (cost, -recall, abs(candidate - 1.0))
+            if best_key is None or key < best_key:
+                best_key = key
+                multiplier = float(candidate)
+            candidate += 0.05
+    else:
+        multiplier = max(float(threshold_multiplier), 1e-9)
+
+    tp, fp, fn, tn = _counts(multiplier)
     result = _confusion_rates(tp, fp, fn, tn)
     result["definition"] = (
-        "Тревога: прогноз спроса с запасом 15% выше имитируемого остатка; "
-        "дефицит: фактический спрос выше остатка"
+        "Тревога: прогноз спроса с запасом 15% выше остатка ×"
+        f"{multiplier:.2f}; дефицит: фактический спрос выше базового остатка"
     )
+    result["threshold_multiplier"] = round(multiplier, 3)
+    result["selected_by_cost"] = selected_by_cost
+    result["cost_fp"] = cost_fp
+    result["cost_fn"] = cost_fn
     result["horizon"] = horizon
     result["stock_quantile"] = stock_quantile
-    result["windows"] = windows[:200]
+    result["windows"] = [
+        {
+            "product_id": item["product_id"],
+            "stock": round(item["stock"], 2),
+            "actual": round(item["actual"], 2),
+            "predicted": round(item["predicted"], 2),
+            "alarm": item["predicted"] * (1 + safety_rate) > item["stock"] * multiplier,
+            "shortage": item["shortage"],
+        }
+        for item in window_data[:200]
+    ]
     return result
 
 

@@ -178,17 +178,49 @@ class SarimaxModel:
         )
 
 
-def fit_predict(
+@dataclass
+class Calibration:
+    """Поправки, оценённые на нескольких out-of-sample окнах обучения."""
+
+    bias_factor: float = 1.0
+    lower_factor: float = 1.0
+    upper_factor: float = 1.0
+    folds: int = 0
+    samples: int = 0
+    interval_scale: float = 0.0
+    calibration_mape: float = 0.0
+    bias_applied: bool = False
+    interval_applied: bool = False
+
+    @property
+    def applied(self) -> bool:
+        return self.bias_applied or self.interval_applied
+
+    def as_dict(self) -> dict:
+        return {
+            "applied": self.applied,
+            "bias_factor": round(self.bias_factor, 4),
+            "lower_factor": round(self.lower_factor, 4),
+            "upper_factor": round(self.upper_factor, 4),
+            "folds": self.folds,
+            "samples": self.samples,
+            "interval_scale": round(self.interval_scale, 4),
+            "calibration_mape": round(self.calibration_mape, 2),
+            "bias_applied": self.bias_applied,
+            "interval_applied": self.interval_applied,
+        }
+
+
+def _predict_once(
+    model_name: str,
     dates_train,
     y_train,
     dates_pred,
     holidays: list[dict],
-    *,
-    model_name: str = "sarimax",
-    promo_train=None,
-    promo_pred=None,
+    promo_train,
+    promo_pred,
 ) -> Prediction:
-    """Обучает выбранную модель; при ошибке SARIMAX переходит на регрессию."""
+    """Один прогон выбранной модели с гарантированным fallback."""
 
     if model_name in {"sarimax", "auto"}:
         try:
@@ -205,3 +237,200 @@ def fit_predict(
 
     model = SeasonalRegressionModel().fit(dates_train, y_train, holidays, promo=promo_train)
     return model.predict(dates_pred, holidays, promo=promo_pred)
+
+
+def _calibration_windows(
+    n: int,
+    *,
+    folds: int,
+    window: int,
+    step: int,
+    min_train: int,
+) -> list[tuple[int, int]]:
+    """Возвращает пары (start, end) валидационных окон внутри истории.
+
+    Окна идут от конца ряда назад с шагом ``step``. Каждое окно проверяется
+    моделью, обученной только на данных до его начала, поэтому остатки
+    получаются честно out-of-sample и покрывают разные сезоны.
+    """
+
+    windows: list[tuple[int, int]] = []
+    for index in range(max(folds, 0)):
+        end = n - index * step
+        start = end - window
+        if start < min_train or end <= start:
+            continue
+        windows.append((start, end))
+    return windows
+
+
+def _calibrate(
+    dates_train,
+    y_train,
+    holidays: list[dict],
+    model_name: str,
+    promo_train,
+    *,
+    calibrate_intervals: bool,
+    correct_bias: bool,
+) -> Calibration | None:
+    """Оценивает смещение и ширину интервала по нескольким окнам истории.
+
+    Для каждого окна модель обучается на всём прошлом до его начала и
+    прогнозирует окно. Остатки объединяются. Ширина интервала берётся как
+    конформный квантиль абсолютных относительных ошибок, поэтому она
+    отражает реальную ошибку вне обучения, а не подгонку на трейне.
+
+    Поправка смещения применяется только при устойчивом занижении: все окна
+    должны показывать отношение факт/прогноз больше 1. Это осознанно
+    асимметричное правило — уменьшать прогноз из-за шумной калибровки опасно
+    для запасов.
+    """
+
+    y = np.asarray(y_train, dtype=float)
+    n = y.size
+    if n <= 0:
+        return None
+
+    folds = int(getattr(settings, "FORECAST_CALIBRATION_FOLDS", 2))
+    window = int(getattr(settings, "FORECAST_CALIBRATION_WINDOW_DAYS", 60))
+    step = int(getattr(settings, "FORECAST_CALIBRATION_STEP_DAYS", 120))
+    min_train = int(getattr(settings, "FORECAST_CALIBRATION_MIN_TRAIN_DAYS", 120))
+    windows = _calibration_windows(
+        n, folds=folds, window=window, step=step, min_train=min_train
+    )
+    if not windows:
+        return None
+
+    dates = pd.DatetimeIndex(dates_train)
+    actuals: list[np.ndarray] = []
+    predictions: list[np.ndarray] = []
+    ratios: list[float] = []
+    for start, end in windows:
+        promo_fit = promo_train[:start] if promo_train is not None else None
+        promo_valid = promo_train[start:end] if promo_train is not None else None
+        try:
+            fold_prediction = _predict_once(
+                model_name,
+                dates[:start],
+                y[:start],
+                dates[start:end],
+                holidays,
+                promo_fit,
+                promo_valid,
+            )
+        except Exception:  # noqa: BLE001 - калибровка не должна ронять прогноз
+            continue
+        predicted = np.maximum(np.asarray(fold_prediction.mean, dtype=float), 0.0)
+        actual = y[start:end]
+        if actual.size != predicted.size or not np.isfinite(predicted).all():
+            continue
+        if float(predicted.sum()) <= 0:
+            continue
+        actuals.append(actual)
+        predictions.append(predicted)
+        ratios.append(float(actual.sum() / predicted.sum()))
+
+    if not actuals:
+        return None
+
+    actual = np.concatenate(actuals)
+    predicted = np.concatenate(predictions)
+    calibration = Calibration(folds=len(actuals), samples=int(actual.size))
+
+    if correct_bias and ratios and all(ratio > 1.02 for ratio in ratios):
+        clip = float(getattr(settings, "FORECAST_BIAS_CLIP", 0.15))
+        pooled = float(actual.sum() / predicted.sum())
+        if np.isfinite(pooled):
+            calibration.bias_factor = float(np.clip(pooled, 1.0, 1.0 + clip))
+            calibration.bias_applied = calibration.bias_factor > 1.0 + 1e-9
+
+    if calibrate_intervals:
+        corrected = predicted * calibration.bias_factor
+        mask = corrected > 1e-6
+        if int(mask.sum()) >= 10:
+            relative = (actual[mask] - corrected[mask]) / corrected[mask]
+            level = float(getattr(settings, "FORECAST_INTERVAL_QUANTILE", 0.90))
+            level = min(max(level, 0.50), 0.99)
+            scale = float(np.quantile(np.abs(relative), level))
+            scale = float(np.clip(scale, 0.02, 0.98))
+            calibration.interval_scale = scale
+            calibration.lower_factor = 1.0 - scale
+            calibration.upper_factor = 1.0 + scale
+            calibration.interval_applied = True
+
+    positive = actual > 0
+    if positive.any():
+        calibration.calibration_mape = float(
+            np.mean(np.abs(actual[positive] - predicted[positive]) / actual[positive])
+            * 100
+        )
+    return calibration
+
+
+def _apply_calibration(prediction: Prediction, calibration: Calibration) -> None:
+    """Применяет поправки смещения и интервала к точечному прогнозу."""
+
+    mean = np.clip(np.asarray(prediction.mean, dtype=float) * calibration.bias_factor, 0, None)
+    lower = np.clip(mean * calibration.lower_factor, 0, None)
+    upper = np.clip(mean * calibration.upper_factor, 0, None)
+    prediction.mean = mean
+    prediction.lower = np.minimum(lower, mean)
+    prediction.upper = np.maximum(upper, mean)
+
+
+def fit_predict(
+    dates_train,
+    y_train,
+    dates_pred,
+    holidays: list[dict],
+    *,
+    model_name: str = "sarimax",
+    promo_train=None,
+    promo_pred=None,
+    calibration: bool | None = None,
+    bias_correction: bool | None = None,
+) -> Prediction:
+    """Обучает выбранную модель и калибрует интервалы/смещение.
+
+    При ошибке SARIMAX автоматически переходит на сезонную регрессию.
+    Поправки оцениваются на нескольких out-of-sample окнах истории,
+    а не на остатках обучения, поэтому интервалы не занижены.
+    """
+
+    if calibration is None:
+        calibration = bool(getattr(settings, "FORECAST_CALIBRATION_ENABLED", True))
+    if bias_correction is None:
+        bias_correction = bool(getattr(settings, "FORECAST_BIAS_CORRECTION", True))
+
+    dates_train = pd.DatetimeIndex(dates_train)
+    dates_pred = pd.DatetimeIndex(dates_pred)
+    y_train = np.asarray(y_train, dtype=float)
+
+    adjustments: Calibration | None = None
+    if calibration or bias_correction:
+        adjustments = _calibrate(
+            dates_train,
+            y_train,
+            holidays,
+            model_name,
+            promo_train,
+            calibrate_intervals=calibration,
+            correct_bias=bias_correction,
+        )
+
+    prediction = _predict_once(
+        model_name,
+        dates_train,
+        y_train,
+        dates_pred,
+        holidays,
+        promo_train,
+        promo_pred,
+    )
+    if adjustments is not None:
+        _apply_calibration(prediction, adjustments)
+        prediction.details["calibration"] = adjustments.as_dict()
+    else:
+        prediction.details["calibration"] = {"applied": False}
+    return prediction

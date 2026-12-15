@@ -246,6 +246,29 @@ FORECAST_COST_FN = float(os.environ.get("FORECAST_COST_FN", "3"))
 FORECAST_INTERVAL_MODE = os.environ.get("FORECAST_INTERVAL_MODE", "empirical")
 FORECAST_WALK_FORWARD_FOLDS = int(os.environ.get("FORECAST_WALK_FORWARD_FOLDS", "3"))
 FORECAST_WALK_FORWARD_HORIZON = int(os.environ.get("FORECAST_WALK_FORWARD_HORIZON", "90"))
+# Калибровка интервалов и смещения по out-of-sample хвосту обучающего ряда.
+# Модель учится на первой части истории и проверяется на последней, поэтому
+# поправки оцениваются на данных, которых она не видела.
+FORECAST_CALIBRATION_ENABLED = _env_bool("FORECAST_CALIBRATION_ENABLED", "1")
+FORECAST_BIAS_CORRECTION = _env_bool("FORECAST_BIAS_CORRECTION", "1")
+FORECAST_CALIBRATION_FOLDS = int(os.environ.get("FORECAST_CALIBRATION_FOLDS", "2"))
+FORECAST_CALIBRATION_WINDOW_DAYS = int(
+    os.environ.get("FORECAST_CALIBRATION_WINDOW_DAYS", "60")
+)
+FORECAST_CALIBRATION_STEP_DAYS = int(
+    os.environ.get("FORECAST_CALIBRATION_STEP_DAYS", "120")
+)
+FORECAST_CALIBRATION_MIN_TRAIN_DAYS = int(
+    os.environ.get("FORECAST_CALIBRATION_MIN_TRAIN_DAYS", "120")
+)
+# Конформный квантиль абсолютных относительных ошибок для 80% интервала.
+FORECAST_INTERVAL_QUANTILE = float(
+    os.environ.get("FORECAST_INTERVAL_QUANTILE", "0.90")
+)
+# Ограничение поправки смещения, чтобы шумный хвост не «разогнал» прогноз.
+FORECAST_BIAS_CLIP = float(os.environ.get("FORECAST_BIAS_CLIP", "0.15"))
+# Запуск в статусе running старше N минут считается зависшим.
+FORECAST_STUCK_RUN_MINUTES = int(os.environ.get("FORECAST_STUCK_RUN_MINUTES", "180"))
 # Фоновое обучение: True — задание выполняется в daemon-потоке,
 # False — синхронно (удобно для тестов и отладки).
 FORECAST_ASYNC_JOBS = _env_bool("FORECAST_ASYNC_JOBS", "1")

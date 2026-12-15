@@ -124,7 +124,7 @@
 <div class="grid grid-2 mb-3">
     <div class="card">
         <div class="card-header">
-            <div><div class="card-title">Ошибки I/II рода: высокий спрос</div><div class="card-subtitle">Порог = 80-й перцентиль спроса обучения ({{ demand_confusion.threshold|default:"—" }})</div></div>
+            <div><div class="card-title">Ошибки I/II рода: высокий спрос</div><div class="card-subtitle">Порог = 80-й перцентиль ×{{ demand_confusion.threshold_multiplier|default:"1.00" }} ({{ demand_confusion.threshold|default:"—" }} шт.)</div></div>
             <span class="badge badge--info">precision {{ demand_confusion.precision|default:"—" }}%</span>
         </div>
         <div class="confusion-grid">
@@ -143,7 +143,7 @@
 
     <div class="card">
         <div class="card-header">
-            <div><div class="card-title">Ошибки I/II рода: дефицит на 7 дней</div><div class="card-subtitle">Остаток имитируется как 90-й перцентиль недельного спроса</div></div>
+            <div><div class="card-title">Ошибки I/II рода: дефицит на 7 дней</div><div class="card-subtitle">Остаток — 90-й перцентиль недельного спроса. Порог тревоги ×{{ stockout_confusion.threshold_multiplier|default:"1.00" }}</div></div>
             <span class="badge badge--danger">{{ stockout_confusion.type_ii_error|default:0 }} пропусков</span>
         </div>
         <div class="confusion-grid">

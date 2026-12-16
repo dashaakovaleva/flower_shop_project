@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="380" viewBox="0 0 1600 380" role="img">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fffaf3"/>
+      <stop offset="58%" stop-color="#fdf1f4"/>
+      <stop offset="100%" stop-color="#fff4dd"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="26"/>
+    </filter>
+  </defs>
+  <rect width="1600" height="380" rx="34" fill="url(#bg)"/>
+  <circle cx="1480" cy="20" r="210" fill="#fff0cf" opacity="0.55" filter="url(#soft)"/>
+  <circle cx="70" cy="370" r="180" fill="#fde4ea" opacity="0.55" filter="url(#soft)"/>
+  <text x="48" y="52" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="3" fill="#c26a86">ЦЕЛЬ И ЗАДАЧИ</text>
+  <text x="48" y="86" font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="600" fill="#5a3f49">Что должна решать FloraIS</text>
+  <text x="1552" y="52" text-anchor="end" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#8a7370">информационная система · прогноз · закупка</text>
+  <rect x="40" y="118" width="470" height="218" rx="26" fill="#ffffff" stroke="#f0dfe2"/>
+  <rect x="40" y="118" width="6" height="218" rx="3" fill="#c26a86"/>
+  <text x="72" y="158" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="2.2" fill="#c26a86">ЦЕЛЬ</text>
+  <text x="72" y="202" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="600" fill="#5a3f49">Автоматизировать заказы,</text>
+  <text x="72" y="234" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="600" fill="#5a3f49">склад и клиентский сервис</text>
+  <text x="72" y="266" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="600" fill="#5a3f49">и поддержать закупку</text>
+  <text x="72" y="298" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="600" fill="#5a3f49">на основе прогноза спроса.</text>
+  <rect x="540" y="118" width="500" height="66" rx="18" fill="#ffffff" stroke="#f0dfe2"/>
+  <circle cx="570" cy="151" r="15" fill="#f7c9d6"/>
+  <text x="570" y="156" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#b05a75">01</text>
+  <text x="598" y="157" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#5a3f49">Спроектировать предметную модель и роли</text>
+  <rect x="1050" y="118" width="500" height="66" rx="18" fill="#ffffff" stroke="#f0dfe2"/>
+  <circle cx="1080" cy="151" r="15" fill="#f7c9d6"/>
+  <text x="1080" y="156" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#b05a75">02</text>
+  <text x="1108" y="157" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#5a3f49">Реализовать каталог, заказы, склад и поставки</text>
+  <rect x="540" y="194" width="500" height="66" rx="18" fill="#ffffff" stroke="#f0dfe2"/>
+  <circle cx="570" cy="227" r="15" fill="#f7c9d6"/>
+  <text x="570" y="232" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#b05a75">03</text>
+  <text x="598" y="233" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#5a3f49">Сгенерировать синтетику с праздничными пиками</text>
+  <rect x="1050" y="194" width="500" height="66" rx="18" fill="#ffffff" stroke="#f0dfe2"/>
+  <circle cx="1080" cy="227" r="15" fill="#f7c9d6"/>
+  <text x="1080" y="232" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#b05a75">04</text>
+  <text x="1108" y="233" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#5a3f49">Построить SARIMAX-прогноз на 7 дней</text>
+  <rect x="540" y="270" width="500" height="66" rx="18" fill="#ffffff" stroke="#f0dfe2"/>
+  <circle cx="570" cy="303" r="15" fill="#f7c9d6"/>
+  <text x="570" y="308" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#b05a75">05</text>
+  <text x="598" y="309" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#5a3f49">Рассчитать закупку с запасом и lead time</text>
+  <rect x="1050" y="270" width="500" height="66" rx="18" fill="#ffffff" stroke="#f0dfe2"/>
+  <circle cx="1080" cy="303" r="15" fill="#f7c9d6"/>
+  <text x="1080" y="308" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#b05a75">06</text>
+  <text x="1108" y="309" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#5a3f49">Проверить качество: бэктест, walk-forward, FP/FN</text>
+  <text x="48" y="362" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#8a7370">Результат: рабочий веб-контур + проверенная модель + воспроизводимая аналитика качества.</text>
+</svg>

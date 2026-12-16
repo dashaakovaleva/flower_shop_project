@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="250" viewBox="0 0 1600 250" role="img">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fffaf3"/>
+      <stop offset="58%" stop-color="#fdf1f4"/>
+      <stop offset="100%" stop-color="#fff4dd"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="26"/>
+    </filter>
+  </defs>
+  <rect width="1600" height="250" rx="30" fill="url(#bg)"/>
+  <text x="52" y="50" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="3" fill="#c26a86">КАК РАБОТАЕТ ПРОГНОЗ</text>
+  <text x="52" y="82" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="600" fill="#5a3f49">От истории продаж до конкретной закупки</text>
+  <rect x="42" y="112" width="260" height="104" rx="20" fill="#ffffff" stroke="#f0dfe2"/>
+  <circle cx="68" cy="138" r="15" fill="#f7c9d6"/>
+  <text x="68" y="143" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#b05a75">01</text>
+  <text x="92" y="144" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="700" fill="#5a3f49">История</text>
+  <text x="64" y="174" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#8a7370">2 года · 16 товаров</text>
+  <text x="64" y="196" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#8a7370">11 680 наблюдений</text>
+  <path d="M 310 164 L 332 164" stroke="#c26a86" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M 326 158 L 333 164 L 326 170" fill="none" stroke="#c26a86" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="348" y="112" width="260" height="104" rx="20" fill="#ffffff" stroke="#f0dfe2"/>
+  <circle cx="374" cy="138" r="15" fill="#f7c9d6"/>
+  <text x="374" y="143" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#b05a75">02</text>
+  <text x="398" y="144" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="700" fill="#5a3f49">Признаки</text>
+  <text x="370" y="174" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#8a7370">день недели, сезонность</text>
+  <text x="370" y="196" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#8a7370">праздники, промо</text>
+  <path d="M 616 164 L 638 164" stroke="#c26a86" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M 632 158 L 639 164 L 632 170" fill="none" stroke="#c26a86" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="654" y="112" width="260" height="104" rx="20" fill="#ffffff" stroke="#f0dfe2"/>
+  <circle cx="680" cy="138" r="15" fill="#f7c9d6"/>
+  <text x="680" y="143" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#b05a75">03</text>
+  <text x="704" y="144" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="700" fill="#5a3f49">SARIMAX</text>
+  <text x="676" y="174" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#8a7370">отдельная модель</text>
+  <text x="676" y="196" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#8a7370">для каждого товара</text>
+  <path d="M 922 164 L 944 164" stroke="#c26a86" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M 938 158 L 945 164 L 938 170" fill="none" stroke="#c26a86" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="960" y="112" width="260" height="104" rx="20" fill="#ffffff" stroke="#f0dfe2"/>
+  <circle cx="986" cy="138" r="15" fill="#f7c9d6"/>
+  <text x="986" y="143" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#b05a75">04</text>
+  <text x="1010" y="144" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="700" fill="#5a3f49">Прогноз</text>
+  <text x="982" y="174" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#8a7370">7 дней вперёд</text>
+  <text x="982" y="196" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#8a7370">80% интервал</text>
+  <path d="M 1228 164 L 1250 164" stroke="#c26a86" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M 1244 158 L 1251 164 L 1244 170" fill="none" stroke="#c26a86" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="1266" y="112" width="260" height="104" rx="20" fill="#ffffff" stroke="#f0dfe2"/>
+  <circle cx="1292" cy="138" r="15" fill="#f7c9d6"/>
+  <text x="1292" y="143" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="700" fill="#b05a75">05</text>
+  <text x="1316" y="144" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="700" fill="#5a3f49">Закупка</text>
+  <text x="1288" y="174" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#8a7370">запас 15%, lead time</text>
+  <text x="1288" y="196" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#8a7370">минус остаток</text>
+</svg>

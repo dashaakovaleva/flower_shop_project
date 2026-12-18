@@ -249,7 +249,6 @@ python manage.py export_metrics    # docs/metrics.json и docs/metrics.csv
 | Документ | Что внутри |
 |---|---|
 | [docs/REPORT.md](docs/REPORT.md) | полный отчёт по проекту и методике |
-| [docs/SPEECH.md](docs/SPEECH.md) | полный текст выступления по README (~14 минут) |
 | [docs/ERRORS_AND_INTERVALS.md](docs/ERRORS_AND_INTERVALS.md) | ошибки I/II рода, пороги и 80% интервал |
 | [docs/API.md](docs/API.md) | REST API и примеры запросов |
 | [docs/DATASET.md](docs/DATASET.md) | данные, генератор и сравнение с реальным датасетом |

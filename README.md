@@ -150,7 +150,7 @@ MAPE около **20%** — умеренная ошибка для дневно�
 <p align="center">
   <img src="docs/screenshots/analytics.png" alt="Аналитика качества модели" width="100%">
   <br>
-  <sub><b>Аналитика:</b> MAE, RMSE, MAPE, WAPE, покрытие интервала, ошибки I/II рода и walk-forward.</sub>
+  <sub><b>Аналитика:</b> MAPE по сегментам, покрытие интервала, факт и прогноз, MAE / RMSE / WAPE и смещение.</sub>
 </p>
 
 <table>
